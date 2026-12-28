@@ -73,14 +73,12 @@ eider-aws's service modules and protocol tests are its output (eider-aws's
 
 ## Using it
 
-It needs Eider 0.10.3 or newer (`eider = ">=0.10.3, <0.11"`): `smithy.rules` matches region
-patterns with `std.regex`, which the toolchain has from 0.10.2 on, and 0.10.3 is the first
-that reads a patch floor.
+It needs an Eider 0.11 toolchain (`eider toolchain install 0.11`).
 
 ```toml
 [deps.smithy]
 git = "https://github.com/klxdev/eider-smithy.git"
-version = "0.10.2"
+version = "0.11.0"
 uses = ["clock", "fs", "io", "net", "threads"]
 ```
 
