@@ -1,6 +1,6 @@
 [package]
 name = "smithy_gen"
-version = "0.11.0"
+version = "0.11.1"
 eider = "0.11"
 main = "main.ei"
 description = "smithy-gen: Eider client modules from Smithy models (eider-smithy's code generator)"
@@ -13,5 +13,5 @@ uses = ["clock", "io"]
 
 # JSON AST documents; json is pure, so it is granted nothing
 [deps.json]
-git = "https://github.com/klxdev/eider-json.git"
-version = "0.11.0"
+git = "https://github.com/eider-lang/eider-json.git"
+version = "0.11.1"

@@ -1,4 +1,4 @@
-//! smithy: Smithy for Eider (klxdev/eider-smithy#7). docs/reference.md and docs/servers.md are the guide.
+//! smithy: Smithy for Eider (eider-lang/eider-smithy#7). docs/reference.md and docs/servers.md are the guide.
 //!
 //! - `smithy.idl`: the Smithy IDL (2.0 and 2.1) read into Smithy's JSON AST
 //! - `smithy.model`: models from the JSON AST or the IDL: assembled, applied, flattened

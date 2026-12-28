@@ -48,9 +48,9 @@ It needs Eider 0.11.
 
     $SMITHY_GEN server -o server.ei greet.smithy
     $SMITHY_GEN client -o client.ei greet.smithy
-    eider eider-pkg add smithy --git https://github.com/klxdev/eider-smithy.git --version 0.11.0 --uses clock,io
-    eider eider-pkg add json --git https://github.com/klxdev/eider-json.git --version 0.11.0
-    eider eider-pkg add http --git https://github.com/klxdev/eider-http.git --version 0.11.0 --uses clock,fs,io,net,threads
+    eider eider-pkg add smithy --git https://github.com/eider-lang/eider-smithy.git --version 0.11.1 --uses clock,io
+    eider eider-pkg add json --git https://github.com/eider-lang/eider-json.git --version 0.11.1
+    eider eider-pkg add http --git https://github.com/eider-lang/eider-http.git --version 0.11.1 --uses clock,fs,io,net,threads
 
 **4. The handler.** Replace `main.ei`:
 
