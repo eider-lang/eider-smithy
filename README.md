@@ -1,111 +1,164 @@
 # eider-smithy
 
-[Smithy](https://smithy.io) for [Eider](https://github.com/eider-lang/eider-lang): describe an
-API in Smithy, and get Eider clients and servers for it. One package, `smithy`.
+**Describe an API in [Smithy](https://smithy.io), and get a client and a server for it in [Eider](https://github.com/eider-lang/eider-lang).**
 
-The plan and its issues are in [#7](https://github.com/eider-lang/eider-smithy/issues/7).
-[eider-aws](https://github.com/eider-lang/eider-aws) is built on it.
+[Clients and servers](docs/servers.md) · [Reference](docs/reference.md) · [Complete example](examples/notes) · [eider-aws](https://github.com/eider-lang/eider-aws) (the AWS SDK built on it)
 
-| Module | What |
+> [!WARNING]
+> **Alpha.** The API and the generated code change with Eider's minor versions. **A model without authentication traits gives a server
+> that authenticates nobody.** Read [what to know about authentication](docs/servers.md#authentication) before you put a generated
+> server on a network, and use TLS.
+
+- **One model for both sides.** The client and the server come from the same file, so they agree on every name, type and error.
+- **You write only the logic.** The generated server routes, decodes and encodes, and your type implements one method per operation.
+- **Bad requests stop early.** Required members, lengths, ranges and patterns are checked before your method is called.
+- **Authentication from the model.** For bearer tokens, API keys, basic passwords and SigV4, the server won't build without a verifier.
+- **Changes show up at compile time.** Generate again after changing the model, and the compiler points to what your code has to follow.
+- **Tested with Smithy's own cases.** Generated servers run Smithy's protocol tests, and the [results](docs/servers.md#smithys-protocol-tests)
+  list the failures too.
+
+## Get started
+
+Build the generator, `smithy-gen`, once:
+
+```sh
+git clone https://github.com/eider-lang/eider-smithy.git
+cd eider-smithy && sh scripts/build.sh && export SMITHY_GEN=$PWD/target/bin/smithy-gen
+cd ..
+```
+
+Then make a package and add what the generated code uses:
+
+```sh
+eider new greet && cd greet
+eider add smithy --git https://github.com/klxdev/eider-smithy.git --version 0.11.0
+eider add json --git https://github.com/klxdev/eider-json.git --version 0.11.0
+eider add http --git https://github.com/klxdev/eider-http.git --version 0.11.0
+```
+
+This grants eider-smithy `clock` and `io`, and eider-http `clock`, `fs`, `io`, `net` and `threads`. eider-json needs nothing.
+
+## Example
+
+The model, `greet.smithy`:
+
+```smithy
+$version: "2"
+
+namespace example.greet
+
+@aws.protocols#restJson1
+service Greeter {
+    version: "2026-01-01"
+    operations: [Greet]
+}
+
+@readonly
+@http(method: "GET", uri: "/greet/{name}")
+operation Greet {
+    input := {
+        @required
+        @httpLabel
+        @length(max: 20)
+        name: String
+    }
+    output := {
+        @required
+        greeting: String
+    }
+}
+```
+
+Generate both sides:
+
+```sh
+$SMITHY_GEN server -o server.ei greet.smithy
+$SMITHY_GEN client -o client.ei greet.smithy
+```
+
+The service, `main.ei`:
+
+```rust
+import std.io
+import std.net
+import std.service
+import std.task
+import http.server as listener
+import greet.server
+
+type Hello = { punctuation: String }
+
+impl server.GreeterService for Hello {
+    fn greet(self, input: server.GreetInput) -> Result[server.GreetOutput, server.GreetError] {
+        let mut g = String.from("hello, ")
+        g.append(input.name.copy())
+        g.append(self.punctuation.copy())
+        Ok(server.GreetOutput(g))
+    }
+}
+
+fn main() uses net, io, clock, threads, fs {
+    let srv = listener.listen(net.ipv4(127, 0, 0, 1, 8080), listener.config()).unwrap()
+    let stop = task.root()
+    // SIGTERM or Ctrl-C stops the server once the requests in flight are answered
+    let signals = service.cancel_on_term(stop).unwrap()
+    io.outln("listening on http://127.0.0.1:8080".bytes())
+    let _stats = srv.serve(server.handler(Hello(String.from("!"))), stop).unwrap()
+    let _signal = signals.join()
+}
+```
+
+Run it with `eider run main.ei`, and call it from another terminal:
+
+```text
+$ curl http://127.0.0.1:8080/greet/sam
+{"greeting":"hello, sam!"}
+```
+
+A name of more than 20 characters gets a 400 `ValidationException`. The generated client makes the same call from Eider, in `call.ei`:
+
+```rust
+import greet.client
+
+fn main() uses net, io, clock, threads, fs {
+    let c = client.new(String.from("http://127.0.0.1:8080")).unwrap()
+    let out = client.greet(c, client.new_greet_input(String.from("sam"))).unwrap()
+    print(out.greeting)    // hello, sam!
+}
+```
+
+## What else is in the box
+
+`smithy-gen` works with the `restJson1`, `awsJson1_0`, `awsJson1_1` and `rpcv2Cbor` protocols for servers and clients, and with more
+for AWS clients. The package also has the parts by themselves:
+
+| Module | For |
 |---|---|
-| `smithy.idl` | the Smithy IDL (2.0 and 2.1) read into Smithy's JSON AST |
-| `smithy.model` | a model from JSON AST documents or `.smithy` files: shapes, traits, mixins, `apply`, elided members, flattening |
-| `smithy.prelude` | Smithy's prelude (`smithy.api`) |
-| `smithy.client` | the types generated clients use (`Request`, `Response`, `Error`, `Protocol`) and reading each protocol's errors |
-| `smithy.rules` | the endpoint rules engine, with the standard library and the AWS rules functions |
-| `smithy.xml` | an XML reader and writer (DOCTYPEs refused) |
-| `smithy.cbor` | CBOR (RFC 8949) reader and writer, for rpcv2Cbor |
-| `smithy.eventstream` | AWS event stream framing (`application/vnd.amazon.eventstream`), with its checksums |
-| `smithy.server` | the runtime generated servers use |
-| `smithy.compress` | `@requestCompression` for generated clients of non-AWS services |
-| `smithy.authn`, `smithy.sigv4` | authentication for generated servers and clients |
-| `smithy.codec` | the encodings the protocols share: timestamps, numbers, blobs, JSON members, query forms, REST labels and headers |
+| `smithy.idl`, `smithy.model` | Reading Smithy models |
+| `smithy.xml`, `smithy.cbor`, `smithy.eventstream` | XML, CBOR and AWS event streams |
+| `smithy.rules` | The endpoint rules engine |
+| `smithy.client`, `smithy.server`, `smithy.authn`, `smithy.sigv4` | What generated code runs on |
 
-## Clients and servers
+The [reference](docs/reference.md) lists them all, with the generator's commands.
 
-`smithy-gen client` and `smithy-gen server` generate both sides of a restJson1, awsJson or rpcv2Cbor
-service from its model: see [docs/servers.md](docs/servers.md) and `examples/notes`; the guide starts with a walkthrough from an empty directory. When the model has
-authentication traits (bearer, API key, basic, SigV4), the server verifies callers and the client
-sends credentials; a model without them gets a server that authenticates nobody.
+## Limits
 
-## smithy-gen
+- Not generated yet: digest and custom authentication, event streams, streaming bodies, `@endpoint` host prefixes on
+  the server, CBOR document values and the XML protocols. [The full list](docs/servers.md#not-generated-yet).
+- A `@pattern` that Eider's regular expressions can't compile is not enforced.
+- Servers don't limit failed login attempts. A captured SigV4 request can be replayed within 5 minutes either side of its date.
+  [More to know](docs/servers.md#authentication).
 
-`tools/smithy-gen/` is the code generator, an Eider program (a package of its own,
-`smithy_gen`; `sh scripts/build.sh` builds it as `target/bin/smithy-gen`). It reads models with
-`smithy.model` (JSON AST, or `.smithy` files through `smithy.idl`) and writes one Eider client
-module per service: a type per structure and union with its constructor, the protocol's
-serializers and deserializers (awsJson1_0, awsJson1_1, awsQuery, ec2Query (clients), restJson1, restXml (clients), rpcv2Cbor), a function
-per operation, `<op>_pages` for paginated operations and `wait_<name>` for waiters.
+## Development
 
 ```sh
-target/bin/smithy-gen aws <api-models-aws checkout> [-o dir] [service ...]
-target/bin/smithy-gen aws-protocol-tests <smithy checkout | their JSON AST> [-o dir] [--tests dir] [module ...]
-target/bin/smithy-gen model --module <name> [--dir <models dir>] [--service <shape id>] \
-    [--header <file>] [-o out.ei] <file.json|file.smithy> ...
+sh scripts/build.sh     # fetch the dependencies, check every module, build smithy-gen
+sh scripts/test.sh      # build, then the tests and smithy-gen's fixtures
 ```
 
-`aws` writes eider-aws's 13 service modules (`sts.ei`, `dynamodb.ei`, ..., or the model
-directories named) to `dir`; `aws-protocol-tests` writes eider-aws's clients for Smithy's AWS
-protocol test services (`tests/protocol/json10.ei`, ...) and, with `--tests`, their test
-programs (`protocol_json10_test.ei` and `.out`: every client request and response case of
-`smithy.test`, `suite.ei`); `model` writes the module for one
-service of the given files. A model with `.smithy` files is read as `scripts/smithy-ast.ei
---flatten` writes it (shapes and object keys sorted), the JSON AST other tools see.
-`gen.ei` is the protocol-independent core; `aws.ei` is the AWS layer: the module's header and
-imports (`aws.client` as the SigV4 runtime, `aws.partitions`), `Client` and `new`, the
-protocol and signing name from the `aws.*` traits, S3's bucket in the host, and the endpoint
-rule set as `RULES`. A generator for other Smithy services is another such layer over the
-same core (`gen.Options`: the protocol, the call that sends a request, whether AWS's traits
-count).
+[docs/development.md](docs/development.md) says what is tested, and how the output is compared with eider-aws.
 
-eider-aws's service modules and protocol tests are its output (eider-aws's
-`scripts/generate.sh`):
-
-- `sh scripts/gen-check.sh [api-models-aws checkout] [eider-aws checkout] [smithy checkout]`
-  generates the 13 services, the protocol test clients and their test programs (from the
-  `.smithy` files and from smithy-ast's JSON AST of them) and compares each with eider-aws's
-  committed file
-  (`git show $EIDER_AWS_REF:<file>`, HEAD by default; the models and smithy are fetched into
-  `target/` at the pinned commits when not given, and eider-aws defaults to `../eider-aws`).
-  The 13 services take about half a second to generate.
-- `scripts/test.sh` checks the fixtures in `tools/smithy-gen/tests` offline: each model, as IDL
-  and as JSON AST, gives the module committed next to it (the `.ei`).
-
-## Using it
-
-It needs an Eider 0.11 toolchain (`eider toolchain install 0.11`).
-
-```toml
-[deps.smithy]
-git = "https://github.com/klxdev/eider-smithy.git"
-version = "0.11.0"
-uses = ["clock", "fs", "io", "net", "threads"]
-```
-
-## How it's tested
-
-- `smithy.idl` and `smithy.model` pass Smithy's IDL conformance fixtures: each of the 95
-  `.smithy` files in smithy-model's `loader/valid` reads to the same model as its `.json`, or
-  flattens to its `.flattened.smithy` (`tests/idl_test.ei`, generated with the fixtures by
-  `scripts/idl-suite.py` at a pinned commit; `tests/fixtures/idl/SOURCE.md`).
-- `smithy.cbor` decodes all of RFC 8949's Appendix A examples and refuses malformed input
-  (`tests/cbor_test.ei`).
-- `smithy.rules` passes aws-c-sdkutils' rules-engine cases (`tests/rules_engine_test.ei`,
-  generated by `scripts/rules-suite.py` at a pinned commit).
-- Generated servers run Smithy's server protocol and malformed-request tests
-  (`scripts/server-protocol.sh`; results in [docs/servers.md](docs/servers.md)).
-- `smithy.xml` and `smithy.codec` have their own cases (`tests/xml_test.ei`,
-  `tests/codec_test.ei`).
-
-## Developing
-
-```sh
-sh scripts/build.sh     # fetch the dependencies, check every module, build target/bin/smithy-gen
-sh scripts/test.sh      # build, then run tests/*.ei against their .out files, and smithy-gen's fixtures
-sh scripts/gen-check.sh # smithy-gen's output against eider-aws's generated modules
-```
-
-## Licence
+## License
 
 Copyright 2026 klxdev. Licensed under the [Apache License, Version 2.0](LICENSE).
 Material from other projects, such as test data and code generated from their definitions,

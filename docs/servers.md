@@ -9,7 +9,7 @@ It needs Eider 0.11.
 
 **1. The generator.** Build `smithy-gen` once, from a clone of this repository:
 
-    git clone https://github.com/klxdev/eider-smithy.git
+    git clone https://github.com/eider-lang/eider-smithy.git
     cd eider-smithy && sh scripts/build.sh && export SMITHY_GEN=$PWD/target/bin/smithy-gen
     cd ..
 
