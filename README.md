@@ -1,10 +1,10 @@
 # eider-smithy
 
-[Smithy](https://smithy.io) for [Eider](https://github.com/klxdev/eider-lang): describe an
+[Smithy](https://smithy.io) for [Eider](https://github.com/eider-lang/eider-lang): describe an
 API in Smithy, and get Eider clients and servers for it. One package, `smithy`.
 
-The plan and its issues are in [#7](https://github.com/klxdev/eider-smithy/issues/7).
-[eider-aws](https://github.com/klxdev/eider-aws) is built on it.
+The plan and its issues are in [#7](https://github.com/eider-lang/eider-smithy/issues/7).
+[eider-aws](https://github.com/eider-lang/eider-aws) is built on it.
 
 | Module | What |
 |---|---|
