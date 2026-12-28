@@ -3,6 +3,11 @@
 eider-smithy's versions (semver). Before 1.0 the MAJOR.MINOR is the Eider toolchain's it goes
 with (`eider` in eider.toml), the PATCH its own.
 
+## Unreleased
+
+- On Windows, `scripts/build.sh` links the toolchain's `core` and `std` as junctions: Git's `ln` copied them, so that a second build
+  failed or used an old copy.
+
 ## 0.10.2
 
 Works with Eider 0.10.3 and newer; 0.10.6 is recommended.

@@ -33,7 +33,18 @@ ei check "$probe" > "$here/target/check.log" 2>&1 || { echo "FAIL eiderc check (
 # the generator: target/bin/smithy-gen (tools/smithy-gen/, a package of its own); target/core and
 # target/std link the toolchain's
 mkdir -p "$here/target/bin"
-ln -sfn "$toolchain/core" "$here/target/core"
-ln -sfn "$toolchain/std" "$here/target/std"
+# link <directory> <name>: a symbolic link; on Windows, where Git's ln copies the directory and a
+# symbolic link needs a privilege, a junction
+link() {
+  case $(uname -s) in
+    MINGW* | MSYS* | CYGWIN*)
+      [ ! "$2" -ef "$1" ] || return 0
+      if [ -L "$2" ]; then cmd //c rmdir "$(cygpath -w "$2")"; else rm -rf "$2"; fi # of another toolchain, or a copy
+      cmd //c mklink //J "$(cygpath -w "$2")" "$(cygpath -w "$1")" > /dev/null ;;
+    *) ln -sfn "$1" "$2" ;;
+  esac
+}
+link "$toolchain/core" "$here/target/core"
+link "$toolchain/std" "$here/target/std"
 ei build "$here/tools/smithy-gen/main.ei" -o "$here/target/bin/smithy-gen" > "$here/target/smithy-gen.log" 2>&1 || { echo "FAIL eiderc build (tools/smithy-gen/main.ei)"; cat "$here/target/smithy-gen.log"; exit 1; }
 echo "built eider-smithy $mine (Eider $theirs at $toolchain; $chosen)"
