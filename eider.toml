@@ -1,25 +1,25 @@
 [package]
 name = "smithy"
-version = "0.11.1"
-eider = "0.11"
+version = "0.12.0"
+eider = "0.12"
 description = "Smithy for Eider: the model, the wire protocols, endpoint rules, and client and server code generation"
 
 # JSON documents: the model's JSON AST, the JSON protocols and rule sets; json is pure, so it is
 # granted nothing
 [deps.json]
 git = "https://github.com/eider-lang/eider-json.git"
-version = "0.11.1"
+version = "0.12.0"
 
 # HTTP headers, the client pool and the server the generated code runs on
 [deps.http]
 git = "https://github.com/eider-lang/eider-http.git"
-version = "0.11.1"
+version = "0.12.0"
 uses = ["clock", "fs", "io", "net", "threads"]
 
 # decoding compressed requests, for a server's @requestCompression operations (smithy.server)
 [deps.compression]
 git = "https://github.com/eider-lang/eider-compression.git"
-version = "0.11.1"
+version = "0.12.0"
 uses = ["clock", "io"]
 
 # SHA-256 and HMAC for SigV4 signatures (smithy.sigv4): the toolchain's own package

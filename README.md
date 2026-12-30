@@ -31,9 +31,9 @@ Then make a package and add what the generated code uses:
 
 ```sh
 eider new greet && cd greet
-eider add smithy --git https://github.com/eider-lang/eider-smithy.git --version 0.11.1
-eider add json --git https://github.com/eider-lang/eider-json.git --version 0.11.1
-eider add http --git https://github.com/eider-lang/eider-http.git --version 0.11.1
+eider add smithy --git https://github.com/eider-lang/eider-smithy.git --version 0.12.0
+eider add json --git https://github.com/eider-lang/eider-json.git --version 0.12.0
+eider add http --git https://github.com/eider-lang/eider-http.git --version 0.12.0
 ```
 
 This grants eider-smithy `clock` and `io`, and eider-http `clock`, `fs`, `io`, `net` and `threads`. eider-json needs nothing.
