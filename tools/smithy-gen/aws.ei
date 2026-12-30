@@ -293,7 +293,7 @@ pub fn plain_client(m: model.Model, service: Option[String], head: List[String])
         o.push_str("\n")
     }
     o.push_str("\n")
-    for line in ["import core.sys", "import std.bytes", "import std.time", "import http", "import http.pool", "import json",
+    for line in ["import core.sys", "import std.bytes", "import std.ioerror", "import std.time", "import http", "import http.pool", "import json",
                  "import smithy.client", "import smithy.codec", "import smithy.rules as endpoints", "import smithy.xml"] {
         o.push_str(line)
         o.push_str("\n")
@@ -414,7 +414,7 @@ fn plain_prelude() -> List[str] {
         r#"pub type Client = { endpoint: String, http: pool.Client, timeout: time.Duration }"#,
         r#""#,
         r#"/// A client for `endpoint` with a 30 second timeout; https trusts the system's roots."#,
-        r#"pub fn new(endpoint: String) -> Result[Client, String] uses fs {"#,
+        r#"pub fn new(endpoint: String) -> Result[Client, ioerror.Error] uses fs {"#,
         r#"    let c = if bytes.starts_with(endpoint.bytes(), sys.lit("https:")) { pool.system()? } else { pool.new() }"#,
         r#"    Ok(Client(endpoint, c.with_max_redirects(0), time.seconds(30)))"#,
         r#"}"#,

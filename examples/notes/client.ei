@@ -2,6 +2,7 @@
 
 import core.sys
 import std.bytes
+import std.ioerror
 import std.time
 import http
 import http.pool
@@ -14,7 +15,7 @@ import smithy.xml
 pub type Client = { endpoint: String, http: pool.Client, timeout: time.Duration }
 
 /// A client for `endpoint` with a 30 second timeout; https trusts the system's roots.
-pub fn new(endpoint: String) -> Result[Client, String] uses fs {
+pub fn new(endpoint: String) -> Result[Client, ioerror.Error] uses fs {
     let c = if bytes.starts_with(endpoint.bytes(), sys.lit("https:")) { pool.system()? } else { pool.new() }
     Ok(Client(endpoint, c.with_max_redirects(0), time.seconds(30)))
 }

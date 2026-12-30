@@ -24,6 +24,7 @@ import std.bytes
 import std.env
 import std.fs
 import std.io
+import std.ioerror
 import json
 import smithy.idl
 import smithy.model
@@ -115,7 +116,7 @@ fn load(paths: List[List[u8]]) -> Result[model.Model, String] uses fs {
             Err(e) => {
                 let mut m = txt(p.copy())
                 m.push_str(": ")
-                m.append(e)
+                m.append(e.message)
                 return Err(m)
             }
         }
@@ -187,7 +188,7 @@ fn cmd_aws(args: List[List[u8]]) uses io, fs {
         match fs.list(join(root.copy(), s("models"))) {
             Ok(v) => { wanted = fs.sort(v) }
             Err(e) => {
-                die_s(e)
+                die_s(e.message)
                 return
             }
         }
@@ -198,7 +199,7 @@ fn cmd_aws(args: List[List[u8]]) uses io, fs {
         let versions = match fs.list(svc_dir.copy()) {
             Ok(v) => fs.sort(v)
             Err(e) => {
-                die_s(e)
+                die_s(e.message)
                 return
             }
         }
@@ -238,7 +239,7 @@ fn cmd_aws(args: List[List[u8]]) uses io, fs {
         bytes.append(inout name, s(".ei"))
         match fs.write(join(out_dir.copy(), name), gm.text.bytes()) {
             Ok(_) => {}
-            Err(e) => die_s(e)
+            Err(e) => die_s(e.message)
         }
         io.outln("{modname}: {gm.ops} operations, {count_lines(gm.text.copy())} lines".bytes())
     }
@@ -293,7 +294,7 @@ fn cmd_model(args: List[List[u8]]) uses io, fs {
         let text = match fs.read(header.copy()) {
             Ok(b) => b
             Err(e) => {
-                die_s(e)
+                die_s(e.message)
                 return
             }
         }
@@ -314,7 +315,7 @@ fn cmd_model(args: List[List[u8]]) uses io, fs {
     } else {
         match fs.write(out, gm.text.bytes()) {
             Ok(_) => {}
-            Err(e) => die_s(e)
+            Err(e) => die_s(e.message)
         }
     }
 }
@@ -333,14 +334,14 @@ fn write_suite(g: gen.Gen, name: String, dir: List[u8]) uses io, fs {
         bytes.append(inout file, s(ext))
         match fs.write(join(dir.copy(), file), text.bytes()) {
             Ok(_) => {}
-            Err(e) => die_s(e)
+            Err(e) => die_s(e.message)
         }
     }
     io.outln("{name}: {su.cases} cases ({su.skipped} skipped)".bytes())
 }
 
 /// The .smithy files under smithy's protocol test model directories, sorted.
-fn protocol_files(smithy: List[u8]) -> Result[List[List[u8]], String] uses fs {
+fn protocol_files(smithy: List[u8]) -> Result[List[List[u8]], ioerror.Error] uses fs {
     let mut out: List[List[u8]] = List.new()
     for sub in ["smithy-aws-protocol-tests/model", "smithy-protocol-tests/model"] {
         let dir = fs.join(smithy.copy(), sys.lit(sub))
@@ -379,7 +380,7 @@ fn cmd_protocol(args: List[List[u8]]) uses io, fs {
         match protocol_files(src.copy()) {
             Ok(x) => x
             Err(e) => {
-                die_s(e)
+                die_s(e.message)
                 return
             }
         }
@@ -412,7 +413,7 @@ fn cmd_protocol(args: List[List[u8]]) uses io, fs {
         bytes.append(inout fname, s(".ei"))
         match fs.write(join(out_dir.copy(), fname), gm.text.bytes()) {
             Ok(_) => {}
-            Err(e) => die_s(e)
+            Err(e) => die_s(e.message)
         }
         io.outln("{name}: {gm.ops} operations, {count_lines(gm.text.copy())} lines".bytes())
         if tests_dir.len() > 0 { write_suite(gm.gen.copy(), name.copy(), tests_dir.copy()) }
@@ -472,7 +473,7 @@ fn cmd_side(side: str, args: List[List[u8]]) uses io, fs {
     } else {
         match fs.write(out, text.bytes()) {
             Ok(_) => {}
-            Err(e) => die_s(e)
+            Err(e) => die_s(e.message)
         }
     }
 }
@@ -486,7 +487,7 @@ fn cmd_server_tests(args: List[List[u8]]) uses io, fs {
         match protocol_files(src.copy()) {
             Ok(x) => x
             Err(e) => {
-                die_s(e)
+                die_s(e.message)
                 return
             }
         }
@@ -526,7 +527,7 @@ fn cmd_server_tests(args: List[List[u8]]) uses io, fs {
         let mut fname = "server_{name}.ei".bytes()
         match fs.write(join(out_dir.copy(), fname), p.text.bytes()) {
             Ok(_) => {}
-            Err(e) => die_s(e)
+            Err(e) => die_s(e.message)
         }
         io.outln("{name}: {p.cases} cases ({p.skipped} skipped)".bytes())
     }

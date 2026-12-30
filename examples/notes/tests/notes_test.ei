@@ -35,7 +35,7 @@ fn raw(port: i32, method: str, target: str, ct: str, body: str) uses io, net, cl
             let text = String.from_bytes(r.body.copy()).unwrap()
             io.outln("{method} {target}: {r.status} {kind} {text}".bytes())
         }
-        Err(e) => say("error", e)
+        Err(e) => say("error", e.message)
     }
 }
 

@@ -6,6 +6,7 @@
 import core.sys
 import std.bytes
 import std.encoding
+import std.ioerror
 import std.random
 import std.time
 import http
@@ -20,7 +21,7 @@ pub type Protocol = | AwsJson1_0 | AwsJson1_1 | RestJson1 | AwsQuery | RestXml |
 /// What went wrong with a call.
 pub type Error =
     | ServiceError(code: String, message: String, status: i32, request_id: String, body: List[u8])
-    | Transport(msg: String)
+    | Transport(err: ioerror.Error)
     | Auth(msg: String)
     | Endpoint(msg: String)
     | Decode(msg: String)
@@ -45,7 +46,7 @@ pub fn error_text(e: Error) -> String {
             m.push_str(")")
             m
         }
-        Transport(m) => pre("transport: ", m)
+        Transport(e) => pre("transport: ", e.message)
         Auth(m) => pre("credentials: ", m)
         Endpoint(m) => pre("endpoint: ", m)
         Decode(m) => pre("decoding the response: ", m)

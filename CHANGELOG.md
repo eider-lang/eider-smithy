@@ -3,6 +3,12 @@
 eider-smithy's versions (semver). Before 1.0 the MAJOR.MINOR is the Eider toolchain's it goes
 with (`eider` in eider.toml), the PATCH its own.
 
+## Unreleased
+
+- **Breaking, for Eider 0.12: `client.Transport` carries an `ioerror.Error`** (std.ioerror: `kind`, `message`, `code`) instead of a String, so a caller can
+  tell a deadline (`e.kind == ioerror.TimedOut`) from a refused connection. A generated client's `new` fails with an `ioerror.Error`
+  too: generate your clients again with `smithy-gen client`.
+
 ## 0.11.1
 
 - **New address: `https://github.com/eider-lang/eider-smithy.git`** (it was under `klxdev`; eider-lang#314). A package is known by its address, so change
