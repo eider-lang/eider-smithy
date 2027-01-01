@@ -10,28 +10,28 @@ import smithy.model
 import smithy.prelude
 import smithy_gen.gen
 
-pub const BEARER: str = "smithy.api#httpBearerAuth"
-pub const BASIC: str = "smithy.api#httpBasicAuth"
-pub const API_KEY: str = "smithy.api#httpApiKeyAuth"
-pub const SIGV4: str = "aws.auth#sigv4"
+const BEARER: str = "smithy.api#httpBearerAuth"
+const BASIC: str = "smithy.api#httpBasicAuth"
+const API_KEY: str = "smithy.api#httpApiKeyAuth"
+const SIGV4: str = "aws.auth#sigv4"
 
 /// One operation: the trait ids it accepts, in order of priority (empty: it asks for no
 /// authentication), and whether an anonymous caller is let in too.
 /// `headers` and `prefixes` name the headers the input is read from, `lists` the query
 /// parameters it reads as lists (`scalars`: as single values), and `open` is set when
 /// `@httpQueryParams` takes lists too.
-pub type Op = { schemes: List[String], optional: bool, headers: List[String], prefixes: List[String], lists: List[String], open: bool, scalars: List[String] }
+type Op = { schemes: List[String], optional: bool, headers: List[String], prefixes: List[String], lists: List[String], open: bool, scalars: List[String] }
 
 /// The service's plan: `ops` in the order of the generator's operations, `used` the schemes
 /// any of them accepts (empty: the module has no authentication), and what the API key and
 /// SigV4 traits say.
-pub type Plan = { ops: List[Op], used: List[String], key_in_query: bool, key_name: String, key_prefix: String, signing_name: String }
+type Plan = { ops: List[Op], used: List[String], key_in_query: bool, key_name: String, key_prefix: String, signing_name: String }
 
-fn s(x: str) -> String { String.from(x) }
+private fn s(x: str) -> String { String.from(x) }
 
-fn supported(id: String) -> bool { id == s(BEARER) || id == s(BASIC) || id == s(API_KEY) || id == s(SIGV4) }
+private fn supported(id: String) -> bool { id == s(BEARER) || id == s(BASIC) || id == s(API_KEY) || id == s(SIGV4) }
 
-fn has_id(xs: List[String], x: String) -> bool {
+private fn has_id(xs: List[String], x: String) -> bool {
     for y in xs {
         if y.copy() == x { return true }
     }
@@ -39,9 +39,9 @@ fn has_id(xs: List[String], x: String) -> bool {
 }
 
 // schemes that are known and can't be generated
-fn known_unsupported(id: String) -> bool { id == s("smithy.api#httpDigestAuth") || id == s("aws.auth#sigv4a") || id == s("aws.auth#cognitoUserPools") }
+private fn known_unsupported(id: String) -> bool { id == s("smithy.api#httpDigestAuth") || id == s("aws.auth#sigv4a") || id == s("aws.auth#cognitoUserPools") }
 
-fn is_scheme(m: model.Model, id: String) -> bool {
+private fn is_scheme(m: model.Model, id: String) -> bool {
     if supported(id.copy()) || known_unsupported(id.copy()) { return true }
     match model.shape_s(m, id) {
         Some(sh) => model.has_trait(sh.traits.copy(), "smithy.api#authDefinition")
@@ -50,19 +50,19 @@ fn is_scheme(m: model.Model, id: String) -> bool {
 }
 
 // traits whose definitions models commonly leave out, and which don't say who may call
-const UNDEFINED_OK: str = "aws.api# aws.protocols# smithy.protocols# smithy.rules# smithy.waiters# smithy.test# aws.customizations# aws.iam# aws.cloudformation# aws.apigateway# aws.endpoints# smithy.framework#"
+private const UNDEFINED_OK: str = "aws.api# aws.protocols# smithy.protocols# smithy.rules# smithy.waiters# smithy.test# aws.customizations# aws.iam# aws.cloudformation# aws.apigateway# aws.endpoints# smithy.framework#"
 
 // what the name of an authentication trait, or a misspelling of one, has in it
-const AUTH_WORDS: str = "auth auht sigv cognito bearer apikey"
+private const AUTH_WORDS: str = "auth auht sigv cognito bearer apikey"
 
-fn in_words(words: List[u8], w: List[u8]) -> bool {
+private fn in_words(words: List[u8], w: List[u8]) -> bool {
     for x in bytes.split(words, 32) {
         if bytes.eq(x, w) { return true }
     }
     false
 }
 
-fn names_authentication(name: List[u8]) -> bool {
+private fn names_authentication(name: List[u8]) -> bool {
     let n = strings.to_lower(String.from_bytes(name).unwrap_or(s("auth"))).bytes()
     for w in bytes.split(sys.lit(AUTH_WORDS), 32) {
         if w.len() > n.len() { continue }
@@ -76,7 +76,7 @@ fn names_authentication(name: List[u8]) -> bool {
 // A trait nothing is known about may be a misspelled or forgotten authentication trait, so it
 // stops the generation rather than being passed over. `server`: a client may skip
 // `aws.auth#unsignedPayload`, as it signs its body either way.
-fn known_trait(m: model.Model, id: String, server: bool) -> bool {
+private fn known_trait(m: model.Model, id: String, server: bool) -> bool {
     let b = id.bytes()
     let hash = match bytes.find_byte(b, 35, 0) { Some(i) => i, None => return false }
     let ns = bytes.slice(b, 0, hash + 1)
@@ -92,7 +92,7 @@ fn known_trait(m: model.Model, id: String, server: bool) -> bool {
     in_words(sys.lit(UNDEFINED_OK), ns) && !names_authentication(name)
 }
 
-fn check_traits(m: model.Model, traits: List[model.Trait], where_: String, server: bool) -> Result[(), String] {
+private fn check_traits(m: model.Model, traits: List[model.Trait], where_: String, server: bool) -> Result[(), String] {
     for t in traits {
         if !known_trait(m, t.id.copy(), server) {
             let mut e = where_.copy()
@@ -106,12 +106,12 @@ fn check_traits(m: model.Model, traits: List[model.Trait], where_: String, serve
 }
 
 // headers a client's transport owns: a signature can't be relied on to cover them
-fn unsignable(name: String) -> bool {
+private fn unsignable(name: String) -> bool {
     let n = strings.to_lower(name.copy())
     n == s("authorization") || n == s("connection") || n == s("expect") || n == s("transfer-encoding") || n == s("content-length")
 }
 
-fn by_bytes(a: String, b: String) -> Ordering {
+private fn by_bytes(a: String, b: String) -> Ordering {
     let k = bytes.compare(a.bytes(), b.bytes())
     if k < 0 { return Less }
     if k > 0 { return Greater }
@@ -119,7 +119,7 @@ fn by_bytes(a: String, b: String) -> Ordering {
 }
 
 // the ids of an `@auth` trait
-fn listed(d: json.Doc, node: u32) -> Result[List[String], String] {
+private fn listed(d: json.Doc, node: u32) -> Result[List[String], String] {
     let mut out: List[String] = List.new()
     if json.kind(d, node) != json.ARRAY { return Err(s("@auth takes a list")) }
     for i in 0..json.len(d, node) {
@@ -131,7 +131,7 @@ fn listed(d: json.Doc, node: u32) -> Result[List[String], String] {
     Ok(out)
 }
 
-fn declared_in(list: List[String], declared: List[String], where_: String) -> Result[(), String] {
+private fn declared_in(list: List[String], declared: List[String], where_: String) -> Result[(), String] {
     for x in list {
         if x.copy() != s("smithy.api#noAuth") && !has_id(declared.copy(), x.copy()) {
             let mut e = where_.copy()
@@ -143,7 +143,7 @@ fn declared_in(list: List[String], declared: List[String], where_: String) -> Re
     Ok(())
 }
 
-fn field_text(d: json.Doc, node: Option[u32], key: str) -> String {
+private fn field_text(d: json.Doc, node: Option[u32], key: str) -> String {
     match node {
         Some(n) => match json.field(d, n, key) {
             Some(v) => String.from_bytes(json.as_str(d, v).unwrap_or(List.new())).unwrap_or(s(""))
@@ -153,7 +153,7 @@ fn field_text(d: json.Doc, node: Option[u32], key: str) -> String {
     }
 }
 
-pub fn plan(g: gen.Gen, server: bool) -> Result[Plan, String] {
+fn plan(g: gen.Gen, server: bool) -> Result[Plan, String] {
     let st = gen.shape_traits(g, g.svc_id.copy())
     check_traits(g.m, st.copy(), g.svc_id.copy(), server)?
     let mut declared: List[String] = List.new()
@@ -260,6 +260,6 @@ pub fn plan(g: gen.Gen, server: bool) -> Result[Plan, String] {
 }
 
 /// Whether the module has any authentication.
-pub fn any(p: Plan) -> bool { p.used.len() > 0 }
+fn any(p: Plan) -> bool { p.used.len() > 0 }
 
-pub fn takes(p: Plan, id: str) -> bool { has_id(p.used.copy(), s(id)) }
+fn takes(p: Plan, id: str) -> bool { has_id(p.used.copy(), s(id)) }

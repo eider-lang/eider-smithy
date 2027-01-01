@@ -18,38 +18,38 @@ import std.regex
 import json
 
 /// A value in the rules language.
-pub type Value = | Null | Str(s: String) | Bool(b: bool) | Int(n: i64) | Arr(items: List[Value]) | Obj(keys: List[String], vals: List[Value])
+type Value = | Null | Str(s: String) | Bool(b: bool) | Int(n: i64) | Arr(items: List[Value]) | Obj(keys: List[String], vals: List[Value])
 
 /// A header of an endpoint: its name and values.
-pub type HeaderValues = { name: String, values: List[String] }
+type HeaderValues = { name: String, values: List[String] }
 
 /// A resolved endpoint.
-pub type Endpoint = { url: String, headers: List[HeaderValues], properties: Value }
+type Endpoint = { url: String, headers: List[HeaderValues], properties: Value }
 
 /// A parameter the rule set declares.
-pub type Param = { name: String, typ: String, built_in: Option[String], default: Value, required: bool }
+type Param = { name: String, typ: String, built_in: Option[String], default: Value, required: bool }
 
-type Part = { id: String, re: Option[regex.Regex], regions: List[String], region_info: List[Value], outputs: Value }
+private type Part = { id: String, re: Option[regex.Regex], regions: List[String], region_info: List[Value], outputs: Value }
 
 /// A parsed rule set and the partitions it resolves regions with.
-pub type Rules = { doc: json.Doc, params: List[Param], rules: u32, parts: List[Part] }
+type Rules = { doc: json.Doc, params: List[Param], rules: u32, parts: List[Part] }
 
-type Scope = { names: List[String], vals: List[Value] }
+private type Scope = { names: List[String], vals: List[Value] }
 
-type Outcome = | NoMatch | Done(r: Result[Endpoint, String])
+private type Outcome = | NoMatch | Done(r: Result[Endpoint, String])
 
-fn txt(b: List[u8]) -> String {
+private fn txt(b: List[u8]) -> String {
     match String.from_bytes(b) {
         Ok(s) => s
         Err(_) => String.from("")
     }
 }
 
-fn s(x: str) -> String { String.from(x) }
+private fn s(x: str) -> String { String.from(x) }
 
 /// Reads a value from JSON (parameters, test cases, partitions): strings, booleans, integers,
 /// arrays and objects.
-pub fn from_json(d: json.Doc, id: u32) -> Value {
+fn from_json(d: json.Doc, id: u32) -> Value {
     let k = json.kind(d, id)
     if k == json.STRING { return Str(txt(json.as_str(d, id).unwrap())) }
     if k == json.BOOL { return Bool(json.as_bool(d, id).unwrap()) }
@@ -77,7 +77,7 @@ pub fn from_json(d: json.Doc, id: u32) -> Value {
 }
 
 /// The member `k` of an object value (Null when absent or not an object).
-pub fn member(v: Value, k: str) -> Value {
+fn member(v: Value, k: str) -> Value {
     match v {
         Obj(keys, vals) => {
             for i in 0..keys.len() {
@@ -89,7 +89,7 @@ pub fn member(v: Value, k: str) -> Value {
     }
 }
 
-fn obj_set(v: Value, k: String, x: Value) -> Value {
+private fn obj_set(v: Value, k: String, x: Value) -> Value {
     match v {
         Obj(keys, vals) => {
             let mut ks = keys.copy()
@@ -108,7 +108,7 @@ fn obj_set(v: Value, k: String, x: Value) -> Value {
     }
 }
 
-fn load_parts(text: List[u8]) -> Result[List[Part], String] {
+private fn load_parts(text: List[u8]) -> Result[List[Part], String] {
     let d = match json.parse(text) {
         Ok(x) => x
         Err(e) => return Err(txt(json.error_text(e)))
@@ -150,10 +150,10 @@ fn load_parts(text: List[u8]) -> Result[List[Part], String] {
 
 /// Parses a rule set (the JSON of `smithy.rules#endpointRuleSet`), with no partitions table
 /// (`aws.partition` then finds none).
-pub fn ruleset(text: List[u8]) -> Result[Rules, String] { ruleset_with(text, sys.lit("{{\"partitions\":[]}}")) }
+fn ruleset(text: List[u8]) -> Result[Rules, String] { ruleset_with(text, sys.lit("{{\"partitions\":[]}}")) }
 
 /// Parses a rule set with the partitions table `parts_json` (partitions.json's format).
-pub fn ruleset_with(text: List[u8], parts_json: List[u8]) -> Result[Rules, String] {
+fn ruleset_with(text: List[u8], parts_json: List[u8]) -> Result[Rules, String] {
     let d = match json.parse(text) {
         Ok(x) => x
         Err(e) => return Err(txt(json.error_text(e)))
@@ -192,7 +192,7 @@ pub fn ruleset_with(text: List[u8], parts_json: List[u8]) -> Result[Rules, Strin
     Ok(Rules(d, params, rules, load_parts(parts_json)?))
 }
 
-fn lookup(sc: Scope, name: String) -> Value {
+private fn lookup(sc: Scope, name: String) -> Value {
     let mut i = sc.names.len()
     while i > 0 {
         i -= 1
@@ -201,7 +201,7 @@ fn lookup(sc: Scope, name: String) -> Value {
     Null
 }
 
-fn truthy(v: Value) -> bool {
+private fn truthy(v: Value) -> bool {
     match v {
         Null => false
         Bool(b) => b
@@ -210,7 +210,7 @@ fn truthy(v: Value) -> bool {
 }
 
 /// `getAttr`: a path such as `name`, `a.b` or `resourceId[1]` through objects and arrays.
-pub fn get_attr(v: Value, path: String) -> Value {
+fn get_attr(v: Value, path: String) -> Value {
     let mut cur = v.copy()
     for part in bytes.split(path.bytes(), 46) {
         let mut name = part.copy()
@@ -254,7 +254,7 @@ pub fn get_attr(v: Value, path: String) -> Value {
     cur
 }
 
-fn template(r: Rules, sc: Scope, t: List[u8]) -> Result[String, String] {
+private fn template(r: Rules, sc: Scope, t: List[u8]) -> Result[String, String] {
     let mut out: List[u8] = List.new()
     let mut i: usize = 0
     while i < t.len() {
@@ -290,14 +290,14 @@ fn template(r: Rules, sc: Scope, t: List[u8]) -> Result[String, String] {
     Ok(txt(out))
 }
 
-fn errs(a: str, b: String, c: str) -> String {
+private fn errs(a: str, b: String, c: str) -> String {
     let mut m = s(a)
     m.append(b)
     m.push_str(c)
     m
 }
 
-fn eval(r: Rules, sc: Scope, id: u32) -> Result[Value, String] {
+private fn eval(r: Rules, sc: Scope, id: u32) -> Result[Value, String] {
     let d = r.doc
     let k = json.kind(d, id)
     if k == json.STRING { return Ok(Str(template(r, sc, json.as_str(d, id).unwrap())?)) }
@@ -327,7 +327,7 @@ fn eval(r: Rules, sc: Scope, id: u32) -> Result[Value, String] {
     Ok(Null)
 }
 
-fn args(r: Rules, sc: Scope, id: u32) -> Result[List[Value], String] {
+private fn args(r: Rules, sc: Scope, id: u32) -> Result[List[Value], String] {
     let mut out: List[Value] = List.new()
     match json.field(r.doc, id, "argv") {
         Some(a) => {
@@ -338,23 +338,23 @@ fn args(r: Rules, sc: Scope, id: u32) -> Result[List[Value], String] {
     Ok(out)
 }
 
-fn as_str(v: Value) -> Option[String] {
+private fn as_str(v: Value) -> Option[String] {
     match v {
         Str(x) => Some(x)
         _ => None
     }
 }
 
-fn as_bool(v: Value) -> Option[bool] {
+private fn as_bool(v: Value) -> Option[bool] {
     match v {
         Bool(b) => Some(b)
         _ => None
     }
 }
 
-fn arg_n(a: List[Value], i: usize) -> Value { if i < a.len() { a[i].copy() } else { Null } }
+private fn arg_n(a: List[Value], i: usize) -> Value { if i < a.len() { a[i].copy() } else { Null } }
 
-fn call(r: Rules, sc: Scope, f: String, id: u32) -> Result[Value, String] {
+private fn call(r: Rules, sc: Scope, f: String, id: u32) -> Result[Value, String] {
     let a = args(r, sc, id)?
     let fb = f.bytes()
     if bytes.eq(fb, sys.lit("isSet")) {
@@ -416,7 +416,7 @@ fn call(r: Rules, sc: Scope, f: String, id: u32) -> Result[Value, String] {
 }
 
 /// `substring(input, start, stop, reverse)`: Null when out of range or not ASCII.
-pub fn substring(x: String, start: i64, stop: i64, reverse: bool) -> Value {
+fn substring(x: String, start: i64, stop: i64, reverse: bool) -> Value {
     let b = x.bytes()
     if start < 0 || start >= stop || (b.len() as i64) < stop { return Null }
     for c in b {
@@ -427,7 +427,7 @@ pub fn substring(x: String, start: i64, stop: i64, reverse: bool) -> Value {
     Str(txt(bytes.slice(b, (n - stop) as usize, (n - start) as usize)))
 }
 
-fn split(x: String, delim: String, limit: i64) -> Value {
+private fn split(x: String, delim: String, limit: i64) -> Value {
     let b = x.bytes()
     let dl = delim.bytes()
     let mut out: List[Value] = List.new()
@@ -449,7 +449,7 @@ fn split(x: String, delim: String, limit: i64) -> Value {
 }
 
 /// `uriEncode`: percent-encodes everything but the unreserved characters.
-pub fn uri_encode(x: String) -> String {
+fn uri_encode(x: String) -> String {
     let mut out: List[u8] = List.new()
     let hex = sys.lit("0123456789ABCDEF")
     for c in x.bytes() {
@@ -464,11 +464,11 @@ pub fn uri_encode(x: String) -> String {
     txt(out)
 }
 
-fn is_alnum(c: u8) -> bool { bytes.is_alpha(c) || bytes.is_digit(c) }
+private fn is_alnum(c: u8) -> bool { bytes.is_alpha(c) || bytes.is_digit(c) }
 
 /// `isValidHostLabel`: letters, digits and `-`, starting and ending with a letter or digit,
 /// at most 63 bytes; with `allow_subdomains`, several such labels joined by `.`.
-pub fn valid_host_label(b: List[u8], allow_subdomains: bool) -> bool {
+fn valid_host_label(b: List[u8], allow_subdomains: bool) -> bool {
     if b.len() == 0 { return false }
     let mut must_alnum = true
     let mut count: usize = 0
@@ -491,7 +491,7 @@ pub fn valid_host_label(b: List[u8], allow_subdomains: bool) -> bool {
 }
 
 /// Whether `b` is a dotted IPv4 address.
-pub fn is_ipv4(b: List[u8]) -> bool {
+fn is_ipv4(b: List[u8]) -> bool {
     let parts = bytes.split(b, 46)
     if parts.len() != 4 { return false }
     for p in parts {
@@ -507,7 +507,7 @@ pub fn is_ipv4(b: List[u8]) -> bool {
     true
 }
 
-fn is_ipv6(b: List[u8]) -> bool {
+private fn is_ipv6(b: List[u8]) -> bool {
     let mut t = b.copy()
     if t.len() >= 2 && t[0] == 91 && t[t.len() - 1] == 93 { t = bytes.slice(t, 1, t.len() - 1) } else { return false }
     // a zone, URI-encoded as %25
@@ -525,7 +525,7 @@ fn is_ipv6(b: List[u8]) -> bool {
 }
 
 /// `aws.isVirtualHostableS3Bucket`.
-pub fn virtual_hostable(b: List[u8], allow_subdomains: bool) -> bool {
+fn virtual_hostable(b: List[u8], allow_subdomains: bool) -> bool {
     if b.len() < 3 || b.len() > 63 { return false }
     for c in b {
         if c >= 65 && c <= 90 { return false }
@@ -535,7 +535,7 @@ pub fn virtual_hostable(b: List[u8], allow_subdomains: bool) -> bool {
 
 /// `parseURL`: `{scheme, authority, path, normalizedPath, isIp}` of an http or https URL
 /// without a query; Null otherwise.
-pub fn parse_url(x: String) -> Value {
+fn parse_url(x: String) -> Value {
     let b = x.bytes()
     let sep = match find(b, sys.lit("://")) {
         Some(k) => k
@@ -580,7 +580,7 @@ pub fn parse_url(x: String) -> Value {
     Obj(List[s("scheme"), s("authority"), s("path"), s("normalizedPath"), s("isIp")], List[Str(txt(scheme)), Str(txt(authority)), Str(txt(path)), Str(txt(norm)), Bool(ip)])
 }
 
-fn find(h: List[u8], n: List[u8]) -> Option[usize] {
+private fn find(h: List[u8], n: List[u8]) -> Option[usize] {
     if n.len() > h.len() { return None }
     for i in 0..(h.len() - n.len() + 1) {
         if bytes.eq(bytes.slice(h, i, i + n.len()), n) { return Some(i) }
@@ -590,7 +590,7 @@ fn find(h: List[u8], n: List[u8]) -> Option[usize] {
 
 /// `aws.parseArn`: `{partition, service, region, accountId, resourceId}`, the resource split
 /// on `:` and `/`; Null when not an ARN.
-pub fn parse_arn(x: String) -> Value {
+fn parse_arn(x: String) -> Value {
     let b = x.bytes()
     let mut parts: List[List[u8]] = List.new()
     let mut start: usize = 0
@@ -615,7 +615,7 @@ pub fn parse_arn(x: String) -> Value {
     Obj(List[s("partition"), s("service"), s("region"), s("accountId"), s("resourceId")], List[Str(txt(parts[1])), Str(txt(parts[2])), Str(txt(parts[3])), Str(txt(parts[4])), Arr(ids)])
 }
 
-fn merged(outputs: Value, over: Value) -> Value {
+private fn merged(outputs: Value, over: Value) -> Value {
     let mut out = outputs.copy()
     match over {
         Obj(keys, vals) => {
@@ -628,7 +628,7 @@ fn merged(outputs: Value, over: Value) -> Value {
 
 /// `aws.partition`: the partition of a region: one that lists it (with its overrides), else
 /// the first whose regionRegex matches, else `aws`.
-fn partition(parts: List[Part], region: String) -> Value {
+private fn partition(parts: List[Part], region: String) -> Value {
     for p in parts {
         for i in 0..p.regions.len() {
             if p.regions[i] == region { return merged(p.outputs, p.region_info[i]) }
@@ -648,7 +648,7 @@ fn partition(parts: List[Part], region: String) -> Value {
     Null
 }
 
-fn conditions(r: Rules, inout sc: Scope, rule: u32) -> Result[bool, String] {
+private fn conditions(r: Rules, inout sc: Scope, rule: u32) -> Result[bool, String] {
     match json.field(r.doc, rule, "conditions") {
         Some(cs) => {
             for i in 0..json.len(r.doc, cs) {
@@ -669,7 +669,7 @@ fn conditions(r: Rules, inout sc: Scope, rule: u32) -> Result[bool, String] {
     }
 }
 
-fn endpoint_of(r: Rules, sc: Scope, e: u32) -> Result[Endpoint, String] {
+private fn endpoint_of(r: Rules, sc: Scope, e: u32) -> Result[Endpoint, String] {
     let url = match json.field(r.doc, e, "url") {
         Some(u) => match eval(r, sc, u)? {
             Str(x) => x
@@ -706,7 +706,7 @@ fn endpoint_of(r: Rules, sc: Scope, e: u32) -> Result[Endpoint, String] {
     Ok(Endpoint(url, headers, props))
 }
 
-fn run_rules(r: Rules, sc: Scope, list: u32) -> Outcome {
+private fn run_rules(r: Rules, sc: Scope, list: u32) -> Outcome {
     for i in 0..json.len(r.doc, list) {
         let rule = json.at(r.doc, list, i).unwrap()
         let mut local = Scope(sc.names.copy(), sc.vals.copy())
@@ -751,7 +751,7 @@ fn run_rules(r: Rules, sc: Scope, list: u32) -> Outcome {
 
 /// Runs the rule set with the parameters `names[i] = vals[i]`; parameters not given take
 /// their defaults.
-pub fn resolve(r: Rules, names: List[String], vals: List[Value]) -> Result[Endpoint, String] {
+fn resolve(r: Rules, names: List[String], vals: List[Value]) -> Result[Endpoint, String] {
     let mut sc = Scope(List.new(), List.new())
     for p in r.params {
         let mut v = p.default.copy()
@@ -772,13 +772,13 @@ pub fn resolve(r: Rules, names: List[String], vals: List[Value]) -> Result[Endpo
 }
 
 /// The value as JSON text, with object members sorted (tests).
-pub fn to_json(v: Value) -> String {
+fn to_json(v: Value) -> String {
     let mut out: List[u8] = List.new()
     write_value(inout out, v)
     txt(out)
 }
 
-fn write_value(inout out: List[u8], v: Value) {
+private fn write_value(inout out: List[u8], v: Value) {
     match v {
         Null => bytes.append(inout out, sys.lit("null"))
         Bool(b) => bytes.append(inout out, if b { sys.lit("true") } else { sys.lit("false") })
@@ -817,7 +817,7 @@ fn write_value(inout out: List[u8], v: Value) {
     }
 }
 
-fn less(a: List[u8], b: List[u8]) -> bool {
+private fn less(a: List[u8], b: List[u8]) -> bool {
     let n = if a.len() < b.len() { a.len() } else { b.len() }
     for i in 0..n {
         if a[i] != b[i] { return a[i] < b[i] }

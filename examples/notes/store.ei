@@ -4,9 +4,9 @@ import std.sync
 import notes.server
 
 /// The notes by id, shared by every connection.
-pub type Store = { notes: sync.Lock[Map[String, server.Note]] }
+type Store = { notes: sync.Lock[Map[String, server.Note]] }
 
-pub fn new() -> Store {
+fn new() -> Store {
     let empty: Map[String, server.Note] = Map.new()
     Store(sync.lock(empty))
 }

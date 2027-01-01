@@ -13,16 +13,16 @@ import smithy.rules as endpoints
 import smithy.xml
 import smithy.authn
 /// Where the service is (`http://host:port`, `https://host/base`) and how to reach it.
-pub type Client = { endpoint: String, http: pool.Client, timeout: time.Duration, credentials: authn.Credentials }
+type Client = { endpoint: String, http: pool.Client, timeout: time.Duration, credentials: authn.Credentials }
 
 /// A client for `endpoint` with a 30 second timeout; https trusts the system's roots.
-pub fn new(endpoint: String) -> Result[Client, ioerror.Error] uses fs {
+fn new(endpoint: String) -> Result[Client, ioerror.Error] uses fs {
     let c = if bytes.starts_with(endpoint.bytes(), sys.lit("https:")) { pool.system()? } else { pool.new() }
     Ok(Client(endpoint, c.with_max_redirects(0), time.seconds(30), authn.credentials()))
 }
 
 /// Sends `req`; a status of 300 or more is the protocol's error.
-fn transport(c: Client, p: client.Protocol, req: client.Request) -> Result[client.Response, client.Error] uses net, io, clock, threads {
+private fn transport(c: Client, p: client.Protocol, req: client.Request) -> Result[client.Response, client.Error] uses net, io, clock, threads {
     let mut url = c.endpoint.bytes()
     if url.len() > 0 && url[url.len() - 1] == 47 { url = bytes.slice(url, 0, url.len() - 1) }
     // @endpoint's hostPrefix goes before the host
@@ -83,7 +83,7 @@ impl Client {
 }
 
 // the schemes each operation accepts, as the model orders them
-fn schemes_of(op: String) -> List[authn.Scheme] {
+private fn schemes_of(op: String) -> List[authn.Scheme] {
     if op == String.from("Greet") { return List[authn.SchemeBearer, authn.SchemeApiKey(false, String.from("X-Api-Key"), String.from(""))] }
     if op == String.from("Login") { return List[authn.SchemeBasic] }
     if op == String.from("Lookup") { return List[authn.SchemeApiKey(false, String.from("X-Api-Key"), String.from(""))] }
@@ -92,84 +92,84 @@ fn schemes_of(op: String) -> List[authn.Scheme] {
     List.new()
 }
 
-fn send(c: Client, req: client.Request) -> Result[client.Response, client.Error] uses net, io, clock, threads {
+private fn send(c: Client, req: client.Request) -> Result[client.Response, client.Error] uses net, io, clock, threads {
     transport(c, client.RestJson1, req)
 }
 
-pub type GreetOutput = { caller: String }
+type GreetOutput = { caller: String }
 
-pub type HealthOutput = { ok: bool }
+type HealthOutput = { ok: bool }
 
-pub type LoginOutput = { caller: String }
+type LoginOutput = { caller: String }
 
-pub type LookupOutput = { caller: String }
+type LookupOutput = { caller: String }
 
-pub type SignInput = { name: String, version: Option[String], mode: Option[String], note: Option[String] }
+type SignInput = { name: String, version: Option[String], mode: Option[String], note: Option[String] }
 
-pub type SignOutput = { caller: String }
+type SignOutput = { caller: String }
 
-pub type WhoAmIOutput = { caller: String }
+type WhoAmIOutput = { caller: String }
 
 /// A GreetOutput with its required members, the others unset.
-pub fn new_greet_output(caller: String) -> GreetOutput { GreetOutput(caller) }
+fn new_greet_output(caller: String) -> GreetOutput { GreetOutput(caller) }
 
-fn zero_GreetOutput() -> GreetOutput { GreetOutput(String.from("")) }
+private fn zero_GreetOutput() -> GreetOutput { GreetOutput(String.from("")) }
 
 /// A HealthOutput with its required members, the others unset.
-pub fn new_health_output(ok: bool) -> HealthOutput { HealthOutput(ok) }
+fn new_health_output(ok: bool) -> HealthOutput { HealthOutput(ok) }
 
-fn zero_HealthOutput() -> HealthOutput { HealthOutput(false) }
+private fn zero_HealthOutput() -> HealthOutput { HealthOutput(false) }
 
 /// A LoginOutput with its required members, the others unset.
-pub fn new_login_output(caller: String) -> LoginOutput { LoginOutput(caller) }
+fn new_login_output(caller: String) -> LoginOutput { LoginOutput(caller) }
 
-fn zero_LoginOutput() -> LoginOutput { LoginOutput(String.from("")) }
+private fn zero_LoginOutput() -> LoginOutput { LoginOutput(String.from("")) }
 
 /// A LookupOutput with its required members, the others unset.
-pub fn new_lookup_output(caller: String) -> LookupOutput { LookupOutput(caller) }
+fn new_lookup_output(caller: String) -> LookupOutput { LookupOutput(caller) }
 
-fn zero_LookupOutput() -> LookupOutput { LookupOutput(String.from("")) }
+private fn zero_LookupOutput() -> LookupOutput { LookupOutput(String.from("")) }
 
 /// A SignInput with its required members, the others unset.
-pub fn new_sign_input(name: String) -> SignInput { SignInput(name, None, None, None) }
+fn new_sign_input(name: String) -> SignInput { SignInput(name, None, None, None) }
 
-fn zero_SignInput() -> SignInput { SignInput(String.from(""), None, None, None) }
+private fn zero_SignInput() -> SignInput { SignInput(String.from(""), None, None, None) }
 
 /// A SignOutput with its required members, the others unset.
-pub fn new_sign_output(caller: String) -> SignOutput { SignOutput(caller) }
+fn new_sign_output(caller: String) -> SignOutput { SignOutput(caller) }
 
-fn zero_SignOutput() -> SignOutput { SignOutput(String.from("")) }
+private fn zero_SignOutput() -> SignOutput { SignOutput(String.from("")) }
 
 /// A WhoAmIOutput with its required members, the others unset.
-pub fn new_who_am_i_output(caller: String) -> WhoAmIOutput { WhoAmIOutput(caller) }
+fn new_who_am_i_output(caller: String) -> WhoAmIOutput { WhoAmIOutput(caller) }
 
-fn zero_WhoAmIOutput() -> WhoAmIOutput { WhoAmIOutput(String.from("")) }
+private fn zero_WhoAmIOutput() -> WhoAmIOutput { WhoAmIOutput(String.from("")) }
 
-fn jd_GreetOutput(d: json.Doc, id: u32) -> GreetOutput {
+private fn jd_GreetOutput(d: json.Doc, id: u32) -> GreetOutput {
     GreetOutput(
         match codec.member(d, id, "caller") { Some(n) => codec.j_string(d, n), None => String.from("") }
     )
 }
 
-fn jd_HealthOutput(d: json.Doc, id: u32) -> HealthOutput {
+private fn jd_HealthOutput(d: json.Doc, id: u32) -> HealthOutput {
     HealthOutput(
         match codec.member(d, id, "ok") { Some(n) => codec.j_bool(d, n), None => false }
     )
 }
 
-fn jd_LoginOutput(d: json.Doc, id: u32) -> LoginOutput {
+private fn jd_LoginOutput(d: json.Doc, id: u32) -> LoginOutput {
     LoginOutput(
         match codec.member(d, id, "caller") { Some(n) => codec.j_string(d, n), None => String.from("") }
     )
 }
 
-fn jd_LookupOutput(d: json.Doc, id: u32) -> LookupOutput {
+private fn jd_LookupOutput(d: json.Doc, id: u32) -> LookupOutput {
     LookupOutput(
         match codec.member(d, id, "caller") { Some(n) => codec.j_string(d, n), None => String.from("") }
     )
 }
 
-fn js_SignInput(inout w: json.Writer, v: SignInput) {
+private fn js_SignInput(inout w: json.Writer, v: SignInput) {
     w.begin_object()
     match v.note {
         Some(x) => {
@@ -181,20 +181,20 @@ fn js_SignInput(inout w: json.Writer, v: SignInput) {
     w.end_object()
 }
 
-fn jd_SignOutput(d: json.Doc, id: u32) -> SignOutput {
+private fn jd_SignOutput(d: json.Doc, id: u32) -> SignOutput {
     SignOutput(
         match codec.member(d, id, "caller") { Some(n) => codec.j_string(d, n), None => String.from("") }
     )
 }
 
-fn jd_WhoAmIOutput(d: json.Doc, id: u32) -> WhoAmIOutput {
+private fn jd_WhoAmIOutput(d: json.Doc, id: u32) -> WhoAmIOutput {
     WhoAmIOutput(
         match codec.member(d, id, "caller") { Some(n) => codec.j_string(d, n), None => String.from("") }
     )
 }
 
 /// Anonymous callers too.
-pub fn greet(c: Client) -> Result[GreetOutput, client.Error] uses net, io, clock, threads, fs {
+fn greet(c: Client) -> Result[GreetOutput, client.Error] uses net, io, clock, threads, fs {
     let mut req = client.request("Greet")
     req.method = String.from("GET")
     let mut path = String.from("")
@@ -210,7 +210,7 @@ pub fn greet(c: Client) -> Result[GreetOutput, client.Error] uses net, io, clock
 }
 
 /// Open to anyone.
-pub fn health(c: Client) -> Result[HealthOutput, client.Error] uses net, io, clock, threads, fs {
+fn health(c: Client) -> Result[HealthOutput, client.Error] uses net, io, clock, threads, fs {
     let mut req = client.request("Health")
     req.method = String.from("GET")
     let mut path = String.from("")
@@ -225,7 +225,7 @@ pub fn health(c: Client) -> Result[HealthOutput, client.Error] uses net, io, clo
     Ok(out)
 }
 
-pub fn login(c: Client) -> Result[LoginOutput, client.Error] uses net, io, clock, threads, fs {
+fn login(c: Client) -> Result[LoginOutput, client.Error] uses net, io, clock, threads, fs {
     let mut req = client.request("Login")
     req.method = String.from("POST")
     let mut path = String.from("")
@@ -240,7 +240,7 @@ pub fn login(c: Client) -> Result[LoginOutput, client.Error] uses net, io, clock
     Ok(out)
 }
 
-pub fn lookup(c: Client) -> Result[LookupOutput, client.Error] uses net, io, clock, threads, fs {
+fn lookup(c: Client) -> Result[LookupOutput, client.Error] uses net, io, clock, threads, fs {
     let mut req = client.request("Lookup")
     req.method = String.from("GET")
     let mut path = String.from("")
@@ -255,7 +255,7 @@ pub fn lookup(c: Client) -> Result[LookupOutput, client.Error] uses net, io, clo
     Ok(out)
 }
 
-pub fn sign(c: Client, input: SignInput) -> Result[SignOutput, client.Error] uses net, io, clock, threads, fs {
+fn sign(c: Client, input: SignInput) -> Result[SignOutput, client.Error] uses net, io, clock, threads, fs {
     let mut req = client.request("Sign")
     req.method = String.from("POST")
     let mut path = String.from("")
@@ -284,7 +284,7 @@ pub fn sign(c: Client, input: SignInput) -> Result[SignOutput, client.Error] use
 }
 
 /// The service's schemes.
-pub fn who_am_i(c: Client) -> Result[WhoAmIOutput, client.Error] uses net, io, clock, threads, fs {
+fn who_am_i(c: Client) -> Result[WhoAmIOutput, client.Error] uses net, io, clock, threads, fs {
     let mut req = client.request("WhoAmI")
     req.method = String.from("GET")
     let mut path = String.from("")

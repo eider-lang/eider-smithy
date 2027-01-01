@@ -19,7 +19,7 @@
 set -e
 here=$(cd "$(dirname "$0")/.." && pwd -P)
 . "$here/scripts/env.sh"
-pin=$(sed -n 's/^pub const MODELS_PIN: str = "\(.*\)"$/\1/p' "$here/tools/smithy-gen/aws.ei")
+pin=$(sed -n 's/^const MODELS_PIN: str = "\(.*\)"$/\1/p' "$here/tools/smithy-gen/aws.ei")
 models=${1:-${API_MODELS_AWS:-}}
 if [ -z "$models" ]; then
   models=$here/target/api-models-aws
@@ -32,7 +32,7 @@ if [ -z "$models" ]; then
   fi
 fi
 awsdir=${2:-${EIDER_AWS:-$here/../eider-aws}}
-spin=$(sed -n 's/^pub const SMITHY_PIN: str = "\(.*\)"$/\1/p' "$here/tools/smithy-gen/aws.ei")
+spin=$(sed -n 's/^const SMITHY_PIN: str = "\(.*\)"$/\1/p' "$here/tools/smithy-gen/aws.ei")
 smithy=${3:-${SMITHY_SRC:-}}
 if [ -z "$smithy" ]; then
   smithy=$here/target/smithy

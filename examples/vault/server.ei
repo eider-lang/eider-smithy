@@ -11,98 +11,98 @@ import smithy.server
 import http.auth
 import smithy.authn
 
-pub type GreetOutput = { caller: String }
+type GreetOutput = { caller: String }
 
-pub type HealthOutput = { ok: bool }
+type HealthOutput = { ok: bool }
 
-pub type LoginOutput = { caller: String }
+type LoginOutput = { caller: String }
 
-pub type LookupOutput = { caller: String }
+type LookupOutput = { caller: String }
 
-pub type SignInput = { name: String, version: Option[String], mode: Option[String], note: Option[String] }
+type SignInput = { name: String, version: Option[String], mode: Option[String], note: Option[String] }
 
-pub type SignOutput = { caller: String }
+type SignOutput = { caller: String }
 
-pub type WhoAmIOutput = { caller: String }
+type WhoAmIOutput = { caller: String }
 
 /// A GreetOutput with its required members, the others unset.
-pub fn new_greet_output(caller: String) -> GreetOutput { GreetOutput(caller) }
+fn new_greet_output(caller: String) -> GreetOutput { GreetOutput(caller) }
 
-fn zero_GreetOutput() -> GreetOutput { GreetOutput(String.from("")) }
+private fn zero_GreetOutput() -> GreetOutput { GreetOutput(String.from("")) }
 
 /// A HealthOutput with its required members, the others unset.
-pub fn new_health_output(ok: bool) -> HealthOutput { HealthOutput(ok) }
+fn new_health_output(ok: bool) -> HealthOutput { HealthOutput(ok) }
 
-fn zero_HealthOutput() -> HealthOutput { HealthOutput(false) }
+private fn zero_HealthOutput() -> HealthOutput { HealthOutput(false) }
 
 /// A LoginOutput with its required members, the others unset.
-pub fn new_login_output(caller: String) -> LoginOutput { LoginOutput(caller) }
+fn new_login_output(caller: String) -> LoginOutput { LoginOutput(caller) }
 
-fn zero_LoginOutput() -> LoginOutput { LoginOutput(String.from("")) }
+private fn zero_LoginOutput() -> LoginOutput { LoginOutput(String.from("")) }
 
 /// A LookupOutput with its required members, the others unset.
-pub fn new_lookup_output(caller: String) -> LookupOutput { LookupOutput(caller) }
+fn new_lookup_output(caller: String) -> LookupOutput { LookupOutput(caller) }
 
-fn zero_LookupOutput() -> LookupOutput { LookupOutput(String.from("")) }
+private fn zero_LookupOutput() -> LookupOutput { LookupOutput(String.from("")) }
 
 /// A SignInput with its required members, the others unset.
-pub fn new_sign_input(name: String) -> SignInput { SignInput(name, None, None, None) }
+fn new_sign_input(name: String) -> SignInput { SignInput(name, None, None, None) }
 
-fn zero_SignInput() -> SignInput { SignInput(String.from(""), None, None, None) }
+private fn zero_SignInput() -> SignInput { SignInput(String.from(""), None, None, None) }
 
 /// A SignOutput with its required members, the others unset.
-pub fn new_sign_output(caller: String) -> SignOutput { SignOutput(caller) }
+fn new_sign_output(caller: String) -> SignOutput { SignOutput(caller) }
 
-fn zero_SignOutput() -> SignOutput { SignOutput(String.from("")) }
+private fn zero_SignOutput() -> SignOutput { SignOutput(String.from("")) }
 
 /// A WhoAmIOutput with its required members, the others unset.
-pub fn new_who_am_i_output(caller: String) -> WhoAmIOutput { WhoAmIOutput(caller) }
+fn new_who_am_i_output(caller: String) -> WhoAmIOutput { WhoAmIOutput(caller) }
 
-fn zero_WhoAmIOutput() -> WhoAmIOutput { WhoAmIOutput(String.from("")) }
+private fn zero_WhoAmIOutput() -> WhoAmIOutput { WhoAmIOutput(String.from("")) }
 
-fn js_GreetOutput(inout w: json.Writer, v: GreetOutput) {
+private fn js_GreetOutput(inout w: json.Writer, v: GreetOutput) {
     w.begin_object()
     w.key(sys.lit("caller"))
     w.string(v.caller.bytes())
     w.end_object()
 }
 
-fn js_HealthOutput(inout w: json.Writer, v: HealthOutput) {
+private fn js_HealthOutput(inout w: json.Writer, v: HealthOutput) {
     w.begin_object()
     w.key(sys.lit("ok"))
     w.bool(v.ok)
     w.end_object()
 }
 
-fn js_LoginOutput(inout w: json.Writer, v: LoginOutput) {
+private fn js_LoginOutput(inout w: json.Writer, v: LoginOutput) {
     w.begin_object()
     w.key(sys.lit("caller"))
     w.string(v.caller.bytes())
     w.end_object()
 }
 
-fn js_LookupOutput(inout w: json.Writer, v: LookupOutput) {
+private fn js_LookupOutput(inout w: json.Writer, v: LookupOutput) {
     w.begin_object()
     w.key(sys.lit("caller"))
     w.string(v.caller.bytes())
     w.end_object()
 }
 
-fn js_SignOutput(inout w: json.Writer, v: SignOutput) {
+private fn js_SignOutput(inout w: json.Writer, v: SignOutput) {
     w.begin_object()
     w.key(sys.lit("caller"))
     w.string(v.caller.bytes())
     w.end_object()
 }
 
-fn js_WhoAmIOutput(inout w: json.Writer, v: WhoAmIOutput) {
+private fn js_WhoAmIOutput(inout w: json.Writer, v: WhoAmIOutput) {
     w.begin_object()
     w.key(sys.lit("caller"))
     w.string(v.caller.bytes())
     w.end_object()
 }
 
-fn sd_SignInput(inout cx: server.Cx, d: json.Doc, id: u32, path: String) -> SignInput {
+private fn sd_SignInput(inout cx: server.Cx, d: json.Doc, id: u32, path: String) -> SignInput {
     let mut out = zero_SignInput()
     if !server.is_object(inout cx, d, id) { return out }
     match codec.member(d, id, "name") {
@@ -141,25 +141,25 @@ fn sd_SignInput(inout cx: server.Cx, d: json.Doc, id: u32, path: String) -> Sign
 }
 
 /// What greet fails with: an error the model names, or an internal failure.
-pub type GreetError = | GreetError_Internal(message: String)
+type GreetError = | GreetError_Internal(message: String)
 
 /// What health fails with: an error the model names, or an internal failure.
-pub type HealthError = | HealthError_Internal(message: String)
+type HealthError = | HealthError_Internal(message: String)
 
 /// What login fails with: an error the model names, or an internal failure.
-pub type LoginError = | LoginError_Internal(message: String)
+type LoginError = | LoginError_Internal(message: String)
 
 /// What lookup fails with: an error the model names, or an internal failure.
-pub type LookupError = | LookupError_Internal(message: String)
+type LookupError = | LookupError_Internal(message: String)
 
 /// What sign fails with: an error the model names, or an internal failure.
-pub type SignError = | SignError_Internal(message: String)
+type SignError = | SignError_Internal(message: String)
 
 /// What who_am_i fails with: an error the model names, or an internal failure.
-pub type WhoAmIError = | WhoAmIError_Internal(message: String)
+type WhoAmIError = | WhoAmIError_Internal(message: String)
 
 /// The service's operations: implement it and give it to `handler`.
-pub trait VaultService {
+trait VaultService {
     /// Anonymous callers too.
     fn greet(self, caller: authn.Caller) -> Result[GreetOutput, GreetError] uses net, io, clock, threads, fs
     /// Open to anyone.
@@ -172,11 +172,11 @@ pub trait VaultService {
 }
 
 /// How callers are checked, one verifier for each scheme the model declares.
-pub type Verifiers = { bearer: auth.BearerVerifier, basic: auth.BasicVerifier, api_key: authn.ApiKeyVerifier, sigv4: authn.SigV4 }
+type Verifiers = { bearer: auth.BearerVerifier, basic: auth.BasicVerifier, api_key: authn.ApiKeyVerifier, sigv4: authn.SigV4 }
 
 /// The service as an HTTP handler. A request is authenticated, as its operation's `@auth`
 /// says, before anything of its input is read.
-pub fn handler[S: VaultService](s: S, v: Verifiers) -> http.Handler uses net, io, clock, threads, fs {
+fn handler[S: VaultService](s: S, v: Verifiers) -> http.Handler uses net, io, clock, threads, fs {
     |r: http.Request| -> http.Response {
         let (op, _) = find(r.copy())
         if op < 0 { return server.unknown_operation(client.RestJson1) }
@@ -190,7 +190,7 @@ pub fn handler[S: VaultService](s: S, v: Verifiers) -> http.Handler uses net, io
 /// The service as an HTTP handler made per request: once the caller is authenticated, `open`
 /// is given the operation's name, the caller and the request, and returns the service to call
 /// or the response that refuses it (`refuse`, or an `err_` function for a modeled error).
-pub fn handler_for[S: VaultService](v: Verifiers, open: fn(str, authn.Caller, http.Request) -> Result[S, http.Response]) -> http.Handler uses net, io, clock, threads, fs {
+fn handler_for[S: VaultService](v: Verifiers, open: fn(str, authn.Caller, http.Request) -> Result[S, http.Response]) -> http.Handler uses net, io, clock, threads, fs {
     |r: http.Request| -> http.Response {
         let (op, _) = find(r.copy())
         if op < 0 { return server.unknown_operation(client.RestJson1) }
@@ -206,7 +206,7 @@ pub fn handler_for[S: VaultService](v: Verifiers, open: fn(str, authn.Caller, ht
 
 /// One service behind a further check: once the caller is authenticated, `check` returns None
 /// to let the request through or the response that refuses it (who may do what).
-pub fn guarded[S: VaultService](s: S, v: Verifiers, check: fn(str, authn.Caller, http.Request) -> Option[http.Response]) -> http.Handler uses net, io, clock, threads, fs {
+fn guarded[S: VaultService](s: S, v: Verifiers, check: fn(str, authn.Caller, http.Request) -> Option[http.Response]) -> http.Handler uses net, io, clock, threads, fs {
     |r: http.Request| -> http.Response {
         let (op, _) = find(r.copy())
         if op < 0 { return server.unknown_operation(client.RestJson1) }
@@ -221,7 +221,7 @@ pub fn guarded[S: VaultService](s: S, v: Verifiers, check: fn(str, authn.Caller,
 }
 
 /// The first scheme of the operation that the request claims decides.
-fn authenticate(v: Verifiers, op: i32, r: http.Request) -> Result[authn.Caller, authn.Refusal] uses clock {
+private fn authenticate(v: Verifiers, op: i32, r: http.Request) -> Result[authn.Caller, authn.Refusal] uses clock {
     if op == 0 {
         if authn.has_bearer(r.copy()) { return authn.bearer(v.bearer, r.copy()) }
         if authn.has_api_key(r.copy(), false, "X-Api-Key", "") { return authn.api_key(v.api_key, r.copy(), false, "X-Api-Key", "") }
@@ -250,17 +250,17 @@ fn authenticate(v: Verifiers, op: i32, r: http.Request) -> Result[authn.Caller, 
     Err(authn.Refusal(401, String.from("")))
 }
 
-fn deny(x: authn.Refusal) -> http.Response {
+private fn deny(x: authn.Refusal) -> http.Response {
     let resp = if x.status == 403 { refuse(403, "AccessDeniedException", "the caller may not do this") } else { refuse(401, "UnrecognizedClientException", "authentication failed") }
     authn.challenged(resp, x)
 }
 
 /// A refusal the model doesn't name, such as 401 for a caller who didn't authenticate.
-pub fn refuse(status: i32, name: str, message: str) -> http.Response {
+fn refuse(status: i32, name: str, message: str) -> http.Response {
     server.refusal(client.RestJson1, status, name, message)
 }
 
-fn operation_name(op: i32) -> str {
+private fn operation_name(op: i32) -> str {
     if op == 0 { return "Greet" }
     if op == 1 { return "Health" }
     if op == 2 { return "Login" }
@@ -271,7 +271,7 @@ fn operation_name(op: i32) -> str {
 }
 
 /// The operation a request is for (its number here; -1: none) and the path's labels.
-fn find(r: http.Request) -> (i32, List[List[u8]]) {
+private fn find(r: http.Request) -> (i32, List[List[u8]]) {
     let mut op: i32 = -1
     let mut labels: List[List[u8]] = List.new()
     let mut best: i64 = -1
@@ -338,7 +338,7 @@ fn find(r: http.Request) -> (i32, List[List[u8]]) {
     (op, labels)
 }
 
-fn dispatch[S: VaultService](s: S, r: http.Request, caller: authn.Caller) -> http.Response uses net, io, clock, threads, fs {
+private fn dispatch[S: VaultService](s: S, r: http.Request, caller: authn.Caller) -> http.Response uses net, io, clock, threads, fs {
     let (op, labels) = find(r.copy())
     if op == 0 { return serve_greet(s, r, labels, caller) }
     if op == 1 { return serve_health(s, r, labels, caller) }
@@ -349,7 +349,7 @@ fn dispatch[S: VaultService](s: S, r: http.Request, caller: authn.Caller) -> htt
     server.unknown_operation(client.RestJson1)
 }
 
-fn serve_greet[S: VaultService](s: S, r: http.Request, labels: List[List[u8]], caller: authn.Caller) -> http.Response uses net, io, clock, threads, fs {
+private fn serve_greet[S: VaultService](s: S, r: http.Request, labels: List[List[u8]], caller: authn.Caller) -> http.Response uses net, io, clock, threads, fs {
     match read_greet(r) {
         Some(x) => return x
         None => {}
@@ -363,11 +363,11 @@ fn serve_greet[S: VaultService](s: S, r: http.Request, labels: List[List[u8]], c
 }
 
 /// The request as the operation's input, or the response that refuses it.
-fn read_greet(r: http.Request) -> Option[http.Response] {
+private fn read_greet(r: http.Request) -> Option[http.Response] {
     server.negotiate(client.RestJson1, r, "-", "application/json")
 }
 
-fn out_greet(out: GreetOutput) -> http.Response {
+private fn out_greet(out: GreetOutput) -> http.Response {
     let mut resp = server.response(200)
     let mut w = json.writer()
     js_GreetOutput(inout w, out)
@@ -375,7 +375,7 @@ fn out_greet(out: GreetOutput) -> http.Response {
     resp
 }
 
-fn serve_health[S: VaultService](s: S, r: http.Request, labels: List[List[u8]], caller: authn.Caller) -> http.Response uses net, io, clock, threads, fs {
+private fn serve_health[S: VaultService](s: S, r: http.Request, labels: List[List[u8]], caller: authn.Caller) -> http.Response uses net, io, clock, threads, fs {
     match read_health(r) {
         Some(x) => return x
         None => {}
@@ -389,11 +389,11 @@ fn serve_health[S: VaultService](s: S, r: http.Request, labels: List[List[u8]], 
 }
 
 /// The request as the operation's input, or the response that refuses it.
-fn read_health(r: http.Request) -> Option[http.Response] {
+private fn read_health(r: http.Request) -> Option[http.Response] {
     server.negotiate(client.RestJson1, r, "-", "application/json")
 }
 
-fn out_health(out: HealthOutput) -> http.Response {
+private fn out_health(out: HealthOutput) -> http.Response {
     let mut resp = server.response(200)
     let mut w = json.writer()
     js_HealthOutput(inout w, out)
@@ -401,7 +401,7 @@ fn out_health(out: HealthOutput) -> http.Response {
     resp
 }
 
-fn serve_login[S: VaultService](s: S, r: http.Request, labels: List[List[u8]], caller: authn.Caller) -> http.Response uses net, io, clock, threads, fs {
+private fn serve_login[S: VaultService](s: S, r: http.Request, labels: List[List[u8]], caller: authn.Caller) -> http.Response uses net, io, clock, threads, fs {
     match read_login(r) {
         Some(x) => return x
         None => {}
@@ -415,11 +415,11 @@ fn serve_login[S: VaultService](s: S, r: http.Request, labels: List[List[u8]], c
 }
 
 /// The request as the operation's input, or the response that refuses it.
-fn read_login(r: http.Request) -> Option[http.Response] {
+private fn read_login(r: http.Request) -> Option[http.Response] {
     server.negotiate(client.RestJson1, r, "-", "application/json")
 }
 
-fn out_login(out: LoginOutput) -> http.Response {
+private fn out_login(out: LoginOutput) -> http.Response {
     let mut resp = server.response(200)
     let mut w = json.writer()
     js_LoginOutput(inout w, out)
@@ -427,7 +427,7 @@ fn out_login(out: LoginOutput) -> http.Response {
     resp
 }
 
-fn serve_lookup[S: VaultService](s: S, r: http.Request, labels: List[List[u8]], caller: authn.Caller) -> http.Response uses net, io, clock, threads, fs {
+private fn serve_lookup[S: VaultService](s: S, r: http.Request, labels: List[List[u8]], caller: authn.Caller) -> http.Response uses net, io, clock, threads, fs {
     match read_lookup(r) {
         Some(x) => return x
         None => {}
@@ -441,11 +441,11 @@ fn serve_lookup[S: VaultService](s: S, r: http.Request, labels: List[List[u8]], 
 }
 
 /// The request as the operation's input, or the response that refuses it.
-fn read_lookup(r: http.Request) -> Option[http.Response] {
+private fn read_lookup(r: http.Request) -> Option[http.Response] {
     server.negotiate(client.RestJson1, r, "-", "application/json")
 }
 
-fn out_lookup(out: LookupOutput) -> http.Response {
+private fn out_lookup(out: LookupOutput) -> http.Response {
     let mut resp = server.response(200)
     let mut w = json.writer()
     js_LookupOutput(inout w, out)
@@ -453,7 +453,7 @@ fn out_lookup(out: LookupOutput) -> http.Response {
     resp
 }
 
-fn serve_sign[S: VaultService](s: S, r: http.Request, labels: List[List[u8]], caller: authn.Caller) -> http.Response uses net, io, clock, threads, fs {
+private fn serve_sign[S: VaultService](s: S, r: http.Request, labels: List[List[u8]], caller: authn.Caller) -> http.Response uses net, io, clock, threads, fs {
     let input = match read_sign(r, labels) {
         Ok(x) => x
         Err(x) => return x
@@ -467,7 +467,7 @@ fn serve_sign[S: VaultService](s: S, r: http.Request, labels: List[List[u8]], ca
 }
 
 /// The request as the operation's input, or the response that refuses it.
-fn read_sign(r0: http.Request, labels: List[List[u8]]) -> Result[SignInput, http.Response] {
+private fn read_sign(r0: http.Request, labels: List[List[u8]]) -> Result[SignInput, http.Response] {
     let r = r0.copy()
     match server.negotiate(client.RestJson1, r.copy(), "application/json", "application/json") {
         Some(x) => return Err(x)
@@ -481,7 +481,7 @@ fn read_sign(r0: http.Request, labels: List[List[u8]]) -> Result[SignInput, http
     }
 }
 
-fn in_sign(inout cx: server.Cx, r: http.Request, labels: List[List[u8]]) -> SignInput {
+private fn in_sign(inout cx: server.Cx, r: http.Request, labels: List[List[u8]]) -> SignInput {
     let mut input = zero_SignInput()
     let path = String.from("")
     let d = server.body_doc(inout cx, r.body.copy())
@@ -518,7 +518,7 @@ fn in_sign(inout cx: server.Cx, r: http.Request, labels: List[List[u8]]) -> Sign
     input
 }
 
-fn out_sign(out: SignOutput) -> http.Response {
+private fn out_sign(out: SignOutput) -> http.Response {
     let mut resp = server.response(200)
     let mut w = json.writer()
     js_SignOutput(inout w, out)
@@ -526,7 +526,7 @@ fn out_sign(out: SignOutput) -> http.Response {
     resp
 }
 
-fn serve_who_am_i[S: VaultService](s: S, r: http.Request, labels: List[List[u8]], caller: authn.Caller) -> http.Response uses net, io, clock, threads, fs {
+private fn serve_who_am_i[S: VaultService](s: S, r: http.Request, labels: List[List[u8]], caller: authn.Caller) -> http.Response uses net, io, clock, threads, fs {
     match read_who_am_i(r) {
         Some(x) => return x
         None => {}
@@ -540,11 +540,11 @@ fn serve_who_am_i[S: VaultService](s: S, r: http.Request, labels: List[List[u8]]
 }
 
 /// The request as the operation's input, or the response that refuses it.
-fn read_who_am_i(r: http.Request) -> Option[http.Response] {
+private fn read_who_am_i(r: http.Request) -> Option[http.Response] {
     server.negotiate(client.RestJson1, r, "-", "application/json")
 }
 
-fn out_who_am_i(out: WhoAmIOutput) -> http.Response {
+private fn out_who_am_i(out: WhoAmIOutput) -> http.Response {
     let mut resp = server.response(200)
     let mut w = json.writer()
     js_WhoAmIOutput(inout w, out)

@@ -20,43 +20,43 @@ import core.sys
 import std.bytes
 
 /// The deepest nesting `parse` accepts.
-pub const MAX_DEPTH: u32 = 256
+const MAX_DEPTH: u32 = 256
 
-pub type Attr = { name: List[u8], value: List[u8] }
+type Attr = { name: List[u8], value: List[u8] }
 
-pub type Elem = { name: List[u8], attrs: List[Attr], text: List[u8], children: List[u32], parent: u32, line: u32 }
+type Elem = { name: List[u8], attrs: List[Attr], text: List[u8], children: List[u32], parent: u32, line: u32 }
 
 /// A parsed document: `elems[0]` is the root.
-pub type Doc = { elems: List[Elem] }
+type Doc = { elems: List[Elem] }
 
 /// Where and why a document was refused (lines and columns from 1; columns count bytes).
-pub type Error = { line: u32, col: u32, msg: String }
+type Error = { line: u32, col: u32, msg: String }
 
-type P = { src: List[u8], i: usize, line: u32, col: u32 }
+private type P = { src: List[u8], i: usize, line: u32, col: u32 }
 
-const LT: u8 = 60
-const GT: u8 = 62
-const AMP: u8 = 38
-const SLASH: u8 = 47
-const EQ: u8 = 61
-const QUOT: u8 = 34
-const APOS: u8 = 39
-const BANG: u8 = 33
-const QUEST: u8 = 63
-const SEMI: u8 = 59
-const COLON: u8 = 58
-const NONE: u32 = 4294967295
+private const LT: u8 = 60
+private const GT: u8 = 62
+private const AMP: u8 = 38
+private const SLASH: u8 = 47
+private const EQ: u8 = 61
+private const QUOT: u8 = 34
+private const APOS: u8 = 39
+private const BANG: u8 = 33
+private const QUEST: u8 = 63
+private const SEMI: u8 = 59
+private const COLON: u8 = 58
+private const NONE: u32 = 4294967295
 
-fn fail(p: P, m: str) -> Error { Error(p.line, p.col, String.from(m)) }
+private fn fail(p: P, m: str) -> Error { Error(p.line, p.col, String.from(m)) }
 
-fn peek(p: P) -> u8 {
+private fn peek(p: P) -> u8 {
     if p.i < p.src.len() { return p.src[p.i] }
     0
 }
 
-fn at_end(p: P) -> bool { p.i >= p.src.len() }
+private fn at_end(p: P) -> bool { p.i >= p.src.len() }
 
-fn bump(inout p: P) {
+private fn bump(inout p: P) {
     if p.i < p.src.len() {
         if p.src[p.i] == 10 {
             p.line += 1
@@ -69,7 +69,7 @@ fn bump(inout p: P) {
 }
 
 /// Whether the input at the cursor starts with `s`.
-fn looking_at(p: P, s: str) -> bool {
+private fn looking_at(p: P, s: str) -> bool {
     let t = sys.lit(s)
     if p.i + t.len() > p.src.len() { return false }
     for k in 0..t.len() {
@@ -78,16 +78,16 @@ fn looking_at(p: P, s: str) -> bool {
     true
 }
 
-fn skip(inout p: P, n: usize) {
+private fn skip(inout p: P, n: usize) {
     for _ in 0..n { bump(inout p) }
 }
 
-fn space(inout p: P) {
+private fn space(inout p: P) {
     while !at_end(p) && bytes.is_space(peek(p)) { bump(inout p) }
 }
 
 /// Skips up to and past `end`; Err when the input ends first.
-fn skip_past(inout p: P, end: str, what: str) -> Result[bool, Error] {
+private fn skip_past(inout p: P, end: str, what: str) -> Result[bool, Error] {
     while !at_end(p) {
         if looking_at(p, end) {
             skip(inout p, sys.lit(end).len())
@@ -98,11 +98,11 @@ fn skip_past(inout p: P, end: str, what: str) -> Result[bool, Error] {
     Err(fail(p, what))
 }
 
-fn is_name_byte(c: u8) -> bool {
+private fn is_name_byte(c: u8) -> bool {
     !(bytes.is_space(c) || c == LT || c == GT || c == SLASH || c == EQ || c == QUOT || c == APOS || c == AMP || c == 0)
 }
 
-fn name(inout p: P) -> Result[List[u8], Error] {
+private fn name(inout p: P) -> Result[List[u8], Error] {
     let c = peek(p)
     if bytes.is_digit(c) || c == 45 || c == 46 || !is_name_byte(c) { return Err(fail(p, "expected a name")) }
     let mut out: List[u8] = List.new()
@@ -114,7 +114,7 @@ fn name(inout p: P) -> Result[List[u8], Error] {
 }
 
 /// Appends the UTF-8 encoding of the code point `c`.
-fn put_utf8(inout out: List[u8], c: u32) {
+private fn put_utf8(inout out: List[u8], c: u32) {
     if c < 128 {
         out.push(c as u8)
     } else if c < 2048 {
@@ -132,7 +132,7 @@ fn put_utf8(inout out: List[u8], c: u32) {
     }
 }
 
-fn hex_digit(c: u8) -> Option[u32] {
+private fn hex_digit(c: u8) -> Option[u32] {
     if c >= 48 && c <= 57 { return Some((c - 48) as u32) }
     if c >= 97 && c <= 102 { return Some((c - 87) as u32) }
     if c >= 65 && c <= 70 { return Some((c - 55) as u32) }
@@ -140,7 +140,7 @@ fn hex_digit(c: u8) -> Option[u32] {
 }
 
 /// An entity or character reference, with `&` at the cursor; its text is appended to `out`.
-fn reference(inout p: P, inout out: List[u8]) -> Result[bool, Error] {
+private fn reference(inout p: P, inout out: List[u8]) -> Result[bool, Error] {
     let at = p.copy()
     bump(inout p)
     if peek(p) == 35 {
@@ -196,7 +196,7 @@ fn reference(inout p: P, inout out: List[u8]) -> Result[bool, Error] {
 }
 
 /// A quoted attribute value, with the quote at the cursor.
-fn attr_value(inout p: P) -> Result[List[u8], Error] {
+private fn attr_value(inout p: P) -> Result[List[u8], Error] {
     let q = peek(p)
     if q != QUOT && q != APOS { return Err(fail(p, "expected a quoted attribute value")) }
     bump(inout p)
@@ -226,7 +226,7 @@ fn attr_value(inout p: P) -> Result[List[u8], Error] {
 }
 
 /// Comments, processing instructions and white space; Err on a DOCTYPE.
-fn misc(inout p: P) -> Result[bool, Error] {
+private fn misc(inout p: P) -> Result[bool, Error] {
     while true {
         space(inout p)
         if looking_at(p, "<!--") {
@@ -242,7 +242,7 @@ fn misc(inout p: P) -> Result[bool, Error] {
     Ok(true)
 }
 
-fn new_elem(inout d: Doc, nm: List[u8], parent: u32, line: u32) -> u32 {
+private fn new_elem(inout d: Doc, nm: List[u8], parent: u32, line: u32) -> u32 {
     let id = d.elems.len() as u32
     d.elems.push(Elem(nm, List.new(), List.new(), List.new(), parent, line))
     if parent != NONE { d.elems[parent as usize].children.push(id) }
@@ -250,7 +250,7 @@ fn new_elem(inout d: Doc, nm: List[u8], parent: u32, line: u32) -> u32 {
 }
 
 /// Reads a document.
-pub fn parse(src: List[u8]) -> Result[Doc, Error] {
+fn parse(src: List[u8]) -> Result[Doc, Error] {
     let mut p = P(src, 0, 1, 1)
     // a byte order mark
     if looking_at(p, "\u{feff}") { skip(inout p, 3) }
@@ -359,15 +359,15 @@ pub fn parse(src: List[u8]) -> Result[Doc, Error] {
 }
 
 /// The root element.
-pub fn root(d: Doc) -> u32 { 0 }
+fn root(d: Doc) -> u32 { 0 }
 
 /// The element's name as written, prefix included.
-pub fn name_of(d: Doc, id: u32) -> List[u8] { d.elems[id as usize].name.copy() }
+fn name_of(d: Doc, id: u32) -> List[u8] { d.elems[id as usize].name.copy() }
 
 /// The element's name without its prefix.
-pub fn local_name(d: Doc, id: u32) -> List[u8] { local(d.elems[id as usize].name) }
+fn local_name(d: Doc, id: u32) -> List[u8] { local(d.elems[id as usize].name) }
 
-fn local(n: List[u8]) -> List[u8] {
+private fn local(n: List[u8]) -> List[u8] {
     match bytes.find_byte(n, COLON, 0) {
         Some(k) => bytes.slice(n, k + 1, n.len())
         None => n.copy()
@@ -375,20 +375,20 @@ fn local(n: List[u8]) -> List[u8] {
 }
 
 /// The character data directly inside the element (its text and CDATA, in order).
-pub fn text(d: Doc, id: u32) -> List[u8] { d.elems[id as usize].text.copy() }
+fn text(d: Doc, id: u32) -> List[u8] { d.elems[id as usize].text.copy() }
 
 /// The source line of the element's start tag.
-pub fn line(d: Doc, id: u32) -> u32 { d.elems[id as usize].line }
+fn line(d: Doc, id: u32) -> u32 { d.elems[id as usize].line }
 
 /// The element's parent, None for the root.
-pub fn parent(d: Doc, id: u32) -> Option[u32] {
+fn parent(d: Doc, id: u32) -> Option[u32] {
     let up = d.elems[id as usize].parent
     if up == NONE { return None }
     Some(up)
 }
 
 /// The attribute named `n` (as written), if the element has it.
-pub fn attr(d: Doc, id: u32, n: str) -> Option[List[u8]] {
+fn attr(d: Doc, id: u32, n: str) -> Option[List[u8]] {
     let want = sys.lit(n)
     for a in d.elems[id as usize].attrs {
         if bytes.eq(a.name, want) { return Some(a.value.copy()) }
@@ -397,13 +397,13 @@ pub fn attr(d: Doc, id: u32, n: str) -> Option[List[u8]] {
 }
 
 /// The element's attributes, in document order.
-pub fn attrs(d: Doc, id: u32) -> List[Attr] { d.elems[id as usize].attrs.copy() }
+fn attrs(d: Doc, id: u32) -> List[Attr] { d.elems[id as usize].attrs.copy() }
 
 /// The element's child elements, in document order.
-pub fn children(d: Doc, id: u32) -> List[u32] { d.elems[id as usize].children.copy() }
+fn children(d: Doc, id: u32) -> List[u32] { d.elems[id as usize].children.copy() }
 
 /// The first child element whose local name is `n`.
-pub fn child(d: Doc, id: u32, n: str) -> Option[u32] {
+fn child(d: Doc, id: u32, n: str) -> Option[u32] {
     let want = sys.lit(n)
     for c in d.elems[id as usize].children {
         if bytes.eq(local(d.elems[c as usize].name), want) { return Some(c) }
@@ -412,7 +412,7 @@ pub fn child(d: Doc, id: u32, n: str) -> Option[u32] {
 }
 
 /// Every child element whose local name is `n`, in document order.
-pub fn children_named(d: Doc, id: u32, n: str) -> List[u32] {
+fn children_named(d: Doc, id: u32, n: str) -> List[u32] {
     let want = sys.lit(n)
     let mut out: List[u32] = List.new()
     for c in d.elems[id as usize].children {
@@ -422,7 +422,7 @@ pub fn children_named(d: Doc, id: u32, n: str) -> List[u32] {
 }
 
 /// The text of the first child element named `n`.
-pub fn child_text(d: Doc, id: u32, n: str) -> Option[List[u8]] {
+fn child_text(d: Doc, id: u32, n: str) -> Option[List[u8]] {
     match child(d, id, n) {
         Some(c) => Some(text(d, c))
         None => None
@@ -431,7 +431,7 @@ pub fn child_text(d: Doc, id: u32, n: str) -> Option[List[u8]] {
 
 /// The element at the end of a path of local names from `id` (`path(d, root(d), "A/B/C")`),
 /// each step the first child of that name.
-pub fn path(d: Doc, id: u32, steps: str) -> Option[u32] {
+fn path(d: Doc, id: u32, steps: str) -> Option[u32] {
     let mut at = id
     for s in bytes.split(sys.lit(steps), SLASH) {
         let mut found = false
@@ -448,7 +448,7 @@ pub fn path(d: Doc, id: u32, steps: str) -> Option[u32] {
 }
 
 /// The error as one line: `line:col: message`.
-pub fn error_text(e: Error) -> List[u8] {
+fn error_text(e: Error) -> List[u8] {
     let mut out = bytes.from_u64(e.line as u64)
     out.push(COLON)
     bytes.append(inout out, bytes.from_u64(e.col as u64))
@@ -461,16 +461,16 @@ pub fn error_text(e: Error) -> List[u8] {
 
 /// Builds a document: `start` an element, `attr`s right after it, `text` and child elements,
 /// then `end`; `finish` returns the bytes once every element is closed.
-pub type Writer = { out: List[u8], open: List[List[u8]], in_tag: bool, ok: bool }
+type Writer = { out: List[u8], open: List[List[u8]], in_tag: bool, ok: bool }
 
-pub fn writer() -> Writer { Writer(List.new(), List.new(), false, true) }
+fn writer() -> Writer { Writer(List.new(), List.new(), false, true) }
 
 /// A writer whose output starts with the `<?xml version="1.0" encoding="UTF-8"?>` declaration.
-pub fn writer_with_declaration() -> Writer {
+fn writer_with_declaration() -> Writer {
     Writer(sys.lit("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"), List.new(), false, true)
 }
 
-fn close_tag(inout w: Writer) {
+private fn close_tag(inout w: Writer) {
     if w.in_tag {
         w.out.push(GT)
         w.in_tag = false
@@ -480,7 +480,7 @@ fn close_tag(inout w: Writer) {
 /// Appends `s` escaped for text (`&`, `<`, `>`) or, with `attr`, for a double-quoted
 /// attribute value (also `"`, and tab, newline and return as character references so they
 /// survive attribute-value normalization).
-pub fn escape_into(inout out: List[u8], s: List[u8], attr: bool) {
+fn escape_into(inout out: List[u8], s: List[u8], attr: bool) {
     for c in s {
         if c == AMP {
             bytes.append(inout out, sys.lit("&amp;"))
@@ -503,13 +503,13 @@ pub fn escape_into(inout out: List[u8], s: List[u8], attr: bool) {
 }
 
 /// `s` escaped for text.
-pub fn escape(s: List[u8]) -> List[u8] {
+fn escape(s: List[u8]) -> List[u8] {
     let mut out: List[u8] = List.new()
     escape_into(inout out, s, false)
     out
 }
 
-fn valid_name(n: List[u8]) -> bool {
+private fn valid_name(n: List[u8]) -> bool {
     if n.len() == 0 { return false }
     let c = n[0]
     if bytes.is_digit(c) || c == 45 || c == 46 { return false }
@@ -520,7 +520,7 @@ fn valid_name(n: List[u8]) -> bool {
 }
 
 /// Opens an element named `n`.
-pub fn start(inout w: Writer, n: List[u8]) {
+fn start(inout w: Writer, n: List[u8]) {
     if !valid_name(n) { w.ok = false }
     close_tag(inout w)
     w.out.push(LT)
@@ -530,7 +530,7 @@ pub fn start(inout w: Writer, n: List[u8]) {
 }
 
 /// Adds an attribute to the element just opened (before any text or child).
-pub fn attr_put(inout w: Writer, n: List[u8], v: List[u8]) {
+fn attr_put(inout w: Writer, n: List[u8], v: List[u8]) {
     if !w.in_tag || !valid_name(n) { w.ok = false }
     w.out.push(32)
     bytes.append(inout w.out, n)
@@ -540,14 +540,14 @@ pub fn attr_put(inout w: Writer, n: List[u8], v: List[u8]) {
 }
 
 /// Adds text inside the open element.
-pub fn text_put(inout w: Writer, s: List[u8]) {
+fn text_put(inout w: Writer, s: List[u8]) {
     if w.open.len() == 0 { w.ok = false }
     close_tag(inout w)
     escape_into(inout w.out, s, false)
 }
 
 /// Closes the innermost open element (`<a/>` when it is empty).
-pub fn end(inout w: Writer) {
+fn end(inout w: Writer) {
     if w.open.len() == 0 {
         w.ok = false
         return
@@ -564,7 +564,7 @@ pub fn end(inout w: Writer) {
 }
 
 /// `<n>text</n>`.
-pub fn leaf(inout w: Writer, n: List[u8], s: List[u8]) {
+fn leaf(inout w: Writer, n: List[u8], s: List[u8]) {
     start(inout w, n)
     text_put(inout w, s)
     end(inout w)
@@ -572,7 +572,7 @@ pub fn leaf(inout w: Writer, n: List[u8], s: List[u8]) {
 
 /// The document, or None when an element is still open, a name was not valid, or `attr_put`
 /// or `text_put` came where they can't.
-pub fn finish(w: Writer) -> Option[List[u8]] {
+fn finish(w: Writer) -> Option[List[u8]] {
     if !w.ok || w.open.len() > 0 { return None }
     Some(w.out.copy())
 }

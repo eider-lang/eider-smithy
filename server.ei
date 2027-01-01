@@ -22,20 +22,20 @@ import smithy.codec
 // ------------------------------------------------------------------ reading a request
 
 /// One broken constraint: the member's JSON-pointer path and what is wrong with it.
-pub type Failure = { path: String, message: String }
+type Failure = { path: String, message: String }
 
 /// What reading a request found wrong: the constraints it breaks, or why it can't be read.
-pub type Cx = { fails: List[Failure], bad: Option[String] }
+type Cx = { fails: List[Failure], bad: Option[String] }
 
-pub fn cx() -> Cx { Cx(List.new(), None) }
+fn cx() -> Cx { Cx(List.new(), None) }
 
 /// The request can't be read (the first reason is kept).
-pub fn bad(inout c: Cx, why: str) {
+fn bad(inout c: Cx, why: str) {
     if c.bad.is_none() { c.bad = Some(String.from(why)) }
 }
 
 /// The path of member or key `name` under `path`.
-pub fn at(path: String, name: String) -> String {
+fn at(path: String, name: String) -> String {
     let mut p = path.copy()
     p.push_str("/")
     p.append(name.copy())
@@ -43,9 +43,9 @@ pub fn at(path: String, name: String) -> String {
 }
 
 /// The path of list item `i` under `path`.
-pub fn item(path: String, i: u32) -> String { at(path, codec.int_text(i as i64)) }
+fn item(path: String, i: u32) -> String { at(path, codec.int_text(i as i64)) }
 
-fn fail(inout c: Cx, path: String, lead: String, rest: String) {
+private fn fail(inout c: Cx, path: String, lead: String, rest: String) {
     let mut m = String.from("Value")
     m.append(lead)
     m.push_str(" at '")
@@ -56,9 +56,9 @@ fn fail(inout c: Cx, path: String, lead: String, rest: String) {
 }
 
 /// A required member is absent.
-pub fn missing(inout c: Cx, path: String) { fail(inout c, path, String.from(""), String.from("Member must not be null")) }
+fn missing(inout c: Cx, path: String) { fail(inout c, path, String.from(""), String.from("Member must not be null")) }
 
-fn joined(a: str, lo: String, b: str, hi: String, z: str) -> String {
+private fn joined(a: str, lo: String, b: str, hi: String, z: str) -> String {
     let mut m = String.from(a)
     m.append(lo.copy())
     m.push_str(b)
@@ -67,10 +67,10 @@ fn joined(a: str, lo: String, b: str, hi: String, z: str) -> String {
     m
 }
 
-fn one_bound(a: str, v: String) -> String { joined(a, v, "", String.from(""), "") }
+private fn one_bound(a: str, v: String) -> String { joined(a, v, "", String.from(""), "") }
 
 /// `@length`: `n` is the number of characters, bytes or items; a bound of -1 is absent.
-pub fn check_length(inout c: Cx, path: String, n: i64, lo: i64, hi: i64) {
+fn check_length(inout c: Cx, path: String, n: i64, lo: i64, hi: i64) {
     if (lo < 0 || n >= lo) && (hi < 0 || n <= hi) { return }
     let mut lead = String.from(" with length ")
     lead.append(codec.int_text(n))
@@ -85,7 +85,7 @@ pub fn check_length(inout c: Cx, path: String, n: i64, lo: i64, hi: i64) {
 }
 
 /// The number of characters of a string.
-pub fn chars(s: String) -> i64 {
+fn chars(s: String) -> i64 {
     let mut n: i64 = 0
     for b in s.bytes() {
         if (b & 192) != 128 { n += 1 }
@@ -94,7 +94,7 @@ pub fn chars(s: String) -> i64 {
 }
 
 /// `@range`: the bounds as the model writes them, empty when absent.
-pub fn check_range(inout c: Cx, path: String, v: f64, lo: str, hi: str) {
+fn check_range(inout c: Cx, path: String, v: f64, lo: str, hi: str) {
     let low = lo.len() > 0 && v < codec.parse_f64(sys.lit(lo))
     let high = hi.len() > 0 && v > codec.parse_f64(sys.lit(hi))
     if !low && !high { return }
@@ -109,7 +109,7 @@ pub fn check_range(inout c: Cx, path: String, v: f64, lo: str, hi: str) {
 }
 
 /// `@pattern`: a search, not a whole match (the pattern anchors itself if it means to).
-pub fn check_pattern(inout c: Cx, path: String, v: String, pattern: str) {
+fn check_pattern(inout c: Cx, path: String, v: String, pattern: str) {
     match regex.compile(pattern) {
         Ok(re) => {
             if re.is_match_bytes(v.bytes()) { return }
@@ -123,13 +123,13 @@ pub fn check_pattern(inout c: Cx, path: String, v: String, pattern: str) {
 }
 
 /// An enum's value: `values` is the permitted ones.
-pub fn check_enum(inout c: Cx, path: String, v: String, values: List[String]) {
+fn check_enum(inout c: Cx, path: String, v: String, values: List[String]) {
     check_enum_hiding(inout c, path, v, values.copy(), values)
 }
 
 /// `check_enum` for an enum with internal values: they are accepted, and the refusal lists
 /// only the `shown` ones.
-pub fn check_enum_hiding(inout c: Cx, path: String, v: String, values: List[String], shown: List[String]) {
+fn check_enum_hiding(inout c: Cx, path: String, v: String, values: List[String], shown: List[String]) {
     for x in values {
         if x.copy() == v { return }
     }
@@ -143,7 +143,7 @@ pub fn check_enum_hiding(inout c: Cx, path: String, v: String, values: List[Stri
 }
 
 /// Whether a `@uniqueItems` list holds a value twice.
-pub fn has_duplicates[T: Eq](xs: List[T]) -> bool {
+fn has_duplicates[T: Eq](xs: List[T]) -> bool {
     for i in 0..xs.len() {
         for j in (i + 1)..xs.len() {
             if xs[i] == xs[j] { return true }
@@ -152,10 +152,10 @@ pub fn has_duplicates[T: Eq](xs: List[T]) -> bool {
     false
 }
 
-pub fn not_unique(inout c: Cx, path: String) { fail(inout c, path, String.from(""), String.from("Member must have unique values")) }
+fn not_unique(inout c: Cx, path: String) { fail(inout c, path, String.from(""), String.from("Member must have unique values")) }
 
 /// Whether the body is an object with no members (how an unset structure payload is sent).
-pub fn empty_object(body: List[u8]) -> bool {
+fn empty_object(body: List[u8]) -> bool {
     match json.parse(body) {
         Ok(d) => json.kind(d, d.root) == json.OBJECT && json.len(d, d.root) == 0
         Err(_) => false
@@ -164,14 +164,14 @@ pub fn empty_object(body: List[u8]) -> bool {
 
 /// Undoes the request's `Content-Encoding` (for `@requestCompression` operations): the request
 /// as sent, or the response to answer a body that can't be decoded or is too large once it is.
-pub fn inflate(r: http.Request) -> Result[http.Request, http.Response] {
+fn inflate(r: http.Request) -> Result[http.Request, http.Response] {
     compress.decode_request(r, false, compression.limits())
 }
 
 // ------------------------------------------------------------------ JSON values
 
 /// A request body as a JSON object; an empty one is `{}`.
-pub fn body_doc(inout c: Cx, body: List[u8]) -> json.Doc {
+fn body_doc(inout c: Cx, body: List[u8]) -> json.Doc {
     let empty = json.parse(sys.lit("{{}}")).unwrap()
     if body.len() == 0 { return empty }
     match json.parse(body) {
@@ -191,7 +191,7 @@ pub fn body_doc(inout c: Cx, body: List[u8]) -> json.Doc {
 
 /// A rpcv2Cbor request body (a CBOR map; an empty one is `{}`) as the JSON the
 /// deserializers read.
-pub fn cbor_doc(inout c: Cx, body: List[u8]) -> json.Doc {
+fn cbor_doc(inout c: Cx, body: List[u8]) -> json.Doc {
     match codec.cbor_to_json(body) {
         Ok(j) => body_doc(inout c, j)
         Err(_) => {
@@ -202,7 +202,7 @@ pub fn cbor_doc(inout c: Cx, body: List[u8]) -> json.Doc {
 }
 
 /// A body that is a document of any kind (an empty one: `{{}}`).
-pub fn value_doc(inout c: Cx, body: List[u8]) -> json.Doc {
+fn value_doc(inout c: Cx, body: List[u8]) -> json.Doc {
     let empty = json.parse(sys.lit("{{}}")).unwrap()
     if body.len() == 0 { return empty }
     match json.parse(body) {
@@ -214,19 +214,19 @@ pub fn value_doc(inout c: Cx, body: List[u8]) -> json.Doc {
     }
 }
 
-pub fn is_object(inout c: Cx, d: json.Doc, n: u32) -> bool {
+fn is_object(inout c: Cx, d: json.Doc, n: u32) -> bool {
     if json.kind(d, n) == json.OBJECT { return true }
     bad(inout c, "expected an object")
     false
 }
 
-pub fn is_array(inout c: Cx, d: json.Doc, n: u32) -> bool {
+fn is_array(inout c: Cx, d: json.Doc, n: u32) -> bool {
     if json.kind(d, n) == json.ARRAY { return true }
     bad(inout c, "expected an array")
     false
 }
 
-pub fn str_value(inout c: Cx, d: json.Doc, n: u32) -> String {
+fn str_value(inout c: Cx, d: json.Doc, n: u32) -> String {
     match json.as_str(d, n) {
         Some(b) => text_string(inout c, b)
         None => {
@@ -236,7 +236,7 @@ pub fn str_value(inout c: Cx, d: json.Doc, n: u32) -> String {
     }
 }
 
-pub fn bool_value(inout c: Cx, d: json.Doc, n: u32) -> bool {
+fn bool_value(inout c: Cx, d: json.Doc, n: u32) -> bool {
     match json.as_bool(d, n) {
         Some(b) => b
         None => {
@@ -247,7 +247,7 @@ pub fn bool_value(inout c: Cx, d: json.Doc, n: u32) -> bool {
 }
 
 /// An integer in `lo..=hi`.
-pub fn int_value(inout c: Cx, d: json.Doc, n: u32, lo: i64, hi: i64) -> i64 {
+fn int_value(inout c: Cx, d: json.Doc, n: u32, lo: i64, hi: i64) -> i64 {
     match json.as_int(d, n) {
         Some(x) => {
             if x >= lo && x <= hi { return x }
@@ -258,7 +258,7 @@ pub fn int_value(inout c: Cx, d: json.Doc, n: u32, lo: i64, hi: i64) -> i64 {
     0
 }
 
-pub fn float_value(inout c: Cx, d: json.Doc, n: u32) -> f64 {
+fn float_value(inout c: Cx, d: json.Doc, n: u32) -> f64 {
     match json.num_text(d, n) {
         Some(t) => return codec.parse_f64(t)
         None => {}
@@ -273,7 +273,7 @@ pub fn float_value(inout c: Cx, d: json.Doc, n: u32) -> f64 {
     0.0
 }
 
-pub fn blob_value(inout c: Cx, d: json.Doc, n: u32) -> List[u8] {
+fn blob_value(inout c: Cx, d: json.Doc, n: u32) -> List[u8] {
     match json.as_str(d, n) {
         Some(t) => text_blob(inout c, t)
         None => {
@@ -284,7 +284,7 @@ pub fn blob_value(inout c: Cx, d: json.Doc, n: u32) -> List[u8] {
 }
 
 /// A timestamp in a body: a number for epoch-seconds, else a string in format `f`.
-pub fn ts_value(inout c: Cx, d: json.Doc, n: u32, f: u8) -> time.Timestamp {
+fn ts_value(inout c: Cx, d: json.Doc, n: u32, f: u8) -> time.Timestamp {
     if f == codec.EPOCH_SECONDS {
         match json.num_text(d, n) {
             Some(t) => return text_ts(inout c, t, f)
@@ -302,7 +302,7 @@ pub fn ts_value(inout c: Cx, d: json.Doc, n: u32, f: u8) -> time.Timestamp {
 
 // ------------------------------------------------------------------ text values (labels, query, headers)
 
-pub fn text_string(inout c: Cx, b: List[u8]) -> String {
+fn text_string(inout c: Cx, b: List[u8]) -> String {
     match String.from_bytes(b) {
         Ok(s) => s
         Err(_) => {
@@ -312,13 +312,13 @@ pub fn text_string(inout c: Cx, b: List[u8]) -> String {
     }
 }
 
-pub fn text_bool(inout c: Cx, b: List[u8]) -> bool {
+fn text_bool(inout c: Cx, b: List[u8]) -> bool {
     if bytes.eq(b, sys.lit("true")) { return true }
     if !bytes.eq(b, sys.lit("false")) { bad(inout c, "expected true or false") }
     false
 }
 
-pub fn text_int(inout c: Cx, b: List[u8], lo: i64, hi: i64) -> i64 {
+fn text_int(inout c: Cx, b: List[u8], lo: i64, hi: i64) -> i64 {
     match strings.parse_i64(String.from_bytes(b).unwrap_or(String.from("?"))) {
         Ok(x) => {
             if x >= lo && x <= hi { return x }
@@ -329,24 +329,24 @@ pub fn text_int(inout c: Cx, b: List[u8], lo: i64, hi: i64) -> i64 {
     0
 }
 
-fn special_float(b: List[u8]) -> bool {
+private fn special_float(b: List[u8]) -> bool {
     bytes.eq(b, sys.lit("NaN")) || bytes.eq(b, sys.lit("Infinity")) || bytes.eq(b, sys.lit("-Infinity"))
 }
 
-fn number_text(b: List[u8]) -> bool {
+private fn number_text(b: List[u8]) -> bool {
     match json.parse(b) {
         Ok(d) => json.num_text(d, d.root).is_some()
         Err(_) => false
     }
 }
 
-pub fn text_float(inout c: Cx, b: List[u8]) -> f64 {
+fn text_float(inout c: Cx, b: List[u8]) -> f64 {
     if special_float(b.copy()) || number_text(b.copy()) { return codec.parse_f64(b) }
     bad(inout c, "expected a number")
     0.0
 }
 
-pub fn text_blob(inout c: Cx, b: List[u8]) -> List[u8] {
+fn text_blob(inout c: Cx, b: List[u8]) -> List[u8] {
     match encoding.unbase64(b) {
         Ok(x) => x
         Err(_) => {
@@ -357,7 +357,7 @@ pub fn text_blob(inout c: Cx, b: List[u8]) -> List[u8] {
 }
 
 /// A timestamp written in format `f` (and no other).
-pub fn text_ts(inout c: Cx, b: List[u8], f: u8) -> time.Timestamp {
+fn text_ts(inout c: Cx, b: List[u8], f: u8) -> time.Timestamp {
     let shaped = if f == codec.EPOCH_SECONDS {
         number_text(b.copy()) && bytes.find_byte(b, 101, 0).is_none() && bytes.find_byte(b, 69, 0).is_none()
     } else if f == codec.HTTP_DATE {
@@ -378,7 +378,7 @@ pub fn text_ts(inout c: Cx, b: List[u8], f: u8) -> time.Timestamp {
 
 // ------------------------------------------------------------------ the request line
 
-fn hex_value(b: u8) -> i32 {
+private fn hex_value(b: u8) -> i32 {
     if b >= 48 && b <= 57 { return b as i32 - 48 }
     if b >= 65 && b <= 70 { return b as i32 - 55 }
     if b >= 97 && b <= 102 { return b as i32 - 87 }
@@ -386,7 +386,7 @@ fn hex_value(b: u8) -> i32 {
 }
 
 /// Percent-decoding (a `+` stays a `+`); a malformed escape is kept as written.
-pub fn decode(b: List[u8]) -> List[u8] {
+fn decode(b: List[u8]) -> List[u8] {
     let mut out: List[u8] = List.new()
     let mut i: usize = 0
     while i < b.len() {
@@ -402,7 +402,7 @@ pub fn decode(b: List[u8]) -> List[u8] {
 }
 
 /// The decoded `(key, value)` pairs of a query string, in order.
-pub fn query_pairs(query: List[u8]) -> List[(List[u8], List[u8])] {
+fn query_pairs(query: List[u8]) -> List[(List[u8], List[u8])] {
     let mut out: List[(List[u8], List[u8])] = List.new()
     for kv in bytes.split(query, 38) {
         if kv.len() == 0 { continue }
@@ -415,7 +415,7 @@ pub fn query_pairs(query: List[u8]) -> List[(List[u8], List[u8])] {
 }
 
 /// Every value of query parameter `name`.
-pub fn query_all(q: List[(List[u8], List[u8])], name: str) -> List[List[u8]] {
+fn query_all(q: List[(List[u8], List[u8])], name: str) -> List[List[u8]] {
     let mut out: List[List[u8]] = List.new()
     for (k, v) in q {
         if bytes.eq(k.copy(), sys.lit(name)) { out.push(v.copy()) }
@@ -425,12 +425,12 @@ pub fn query_all(q: List[(List[u8], List[u8])], name: str) -> List[List[u8]] {
 
 /// A matched route: how specific it is, and the labels' decoded values by their position in
 /// the pattern.
-pub type Match = { score: i64, labels: List[List[u8]] }
+type Match = { score: i64, labels: List[List[u8]] }
 
 /// Whether the request is for `method` and URI pattern `pattern` (`/a/{b}/{c+}?d=e`): the
 /// pattern's query literals must be present, and a greedy label takes as many segments as
 /// the rest of the pattern leaves it. The most literal match scores highest.
-pub fn route(r: http.Request, method: str, pattern: str) -> Option[Match] {
+fn route(r: http.Request, method: str, pattern: str) -> Option[Match] {
     if !http.eq_s(r.method, method) { return None }
     let pat = sys.lit(pattern)
     let (path_pat, query_pat) = match bytes.find_byte(pat, 63, 0) {
@@ -487,7 +487,7 @@ pub fn route(r: http.Request, method: str, pattern: str) -> Option[Match] {
 
 // ------------------------------------------------------------------ answers
 
-fn content_type(p: client.Protocol) -> str {
+private fn content_type(p: client.Protocol) -> str {
     match p {
         client.AwsJson1_0 => "application/x-amz-json-1.0"
         client.AwsJson1_1 => "application/x-amz-json-1.1"
@@ -497,22 +497,22 @@ fn content_type(p: client.Protocol) -> str {
 }
 
 /// A response with no body yet.
-pub fn response(status: i32) -> http.Response { http.response(status) }
+fn response(status: i32) -> http.Response { http.response(status) }
 
 /// Adds header `name`.
-pub fn put_header(inout r: http.Response, name: List[u8], value: List[u8]) {
+fn put_header(inout r: http.Response, name: List[u8], value: List[u8]) {
     r.headers.push(http.Header(name, value))
 }
 
 /// Sets `body`, as `ct` unless a Content-Type is already set.
-pub fn put_body(inout r: http.Response, ct: str, body: List[u8]) {
+fn put_body(inout r: http.Response, ct: str, body: List[u8]) {
     if http.find_s(r.headers, "Content-Type").is_none() { put_header(inout r, sys.lit("Content-Type"), sys.lit(ct)) }
     r.body = body
 }
 
 /// Sets the protocol's body: JSON, or for rpcv2Cbor the CBOR (and the `smithy-protocol`
 /// header every such response carries; an empty body has no Content-Type).
-pub fn put_json(inout r: http.Response, p: client.Protocol, body: List[u8]) {
+fn put_json(inout r: http.Response, p: client.Protocol, body: List[u8]) {
     match p {
         client.RpcV2Cbor => {
             put_header(inout r, sys.lit("smithy-protocol"), sys.lit("rpc-v2-cbor"))
@@ -524,7 +524,7 @@ pub fn put_json(inout r: http.Response, p: client.Protocol, body: List[u8]) {
 
 /// The error `name` (`id` its shape id) with the members `body` (a JSON object): restJson1
 /// names it in `X-Amzn-Errortype`, awsJson in the body's `__type`.
-pub fn error(p: client.Protocol, status: i32, name: str, id: str, body: List[u8]) -> http.Response {
+fn error(p: client.Protocol, status: i32, name: str, id: str, body: List[u8]) -> http.Response {
     let mut r = response(status)
     match p {
         client.AwsJson1_0 | client.AwsJson1_1 => {
@@ -559,11 +559,11 @@ pub fn error(p: client.Protocol, status: i32, name: str, id: str, body: List[u8]
 
 /// An error the model doesn't name, such as a refusal by authentication: status `status`,
 /// error name `name`, and `message`.
-pub fn refusal(p: client.Protocol, status: i32, name: str, message: str) -> http.Response {
+fn refusal(p: client.Protocol, status: i32, name: str, message: str) -> http.Response {
     message_error(p, status, name, String.from(message))
 }
 
-fn message_error(p: client.Protocol, status: i32, name: str, message: String) -> http.Response {
+private fn message_error(p: client.Protocol, status: i32, name: str, message: String) -> http.Response {
     let mut w = json.writer()
     w.begin_object()
     w.key(sys.lit("message"))
@@ -573,7 +573,7 @@ fn message_error(p: client.Protocol, status: i32, name: str, message: String) ->
 }
 
 /// A body the runtime wrote as JSON, in the protocol's encoding.
-fn own_body(p: client.Protocol, body: List[u8]) -> List[u8] {
+private fn own_body(p: client.Protocol, body: List[u8]) -> List[u8] {
     match p {
         client.RpcV2Cbor => codec.json_to_cbor(body)
         _ => body
@@ -581,7 +581,7 @@ fn own_body(p: client.Protocol, body: List[u8]) -> List[u8] {
 }
 
 /// Smithy's `ValidationException` for the failures.
-pub fn validation(p: client.Protocol, fails: List[Failure]) -> http.Response {
+fn validation(p: client.Protocol, fails: List[Failure]) -> http.Response {
     let mut m = codec.int_text(fails.len() as i64)
     m.push_str(" validation error")
     if fails.len() != 1 { m.push_str("s") }
@@ -610,7 +610,7 @@ pub fn validation(p: client.Protocol, fails: List[Failure]) -> http.Response {
 }
 
 /// The answer to a request `c` found wrong, if it did.
-pub fn rejected(p: client.Protocol, c: Cx) -> Option[http.Response] {
+fn rejected(p: client.Protocol, c: Cx) -> Option[http.Response] {
     match c.bad {
         Some(why) => return Some(message_error(p, 400, "SerializationException", why.copy()))
         None => {}
@@ -619,18 +619,18 @@ pub fn rejected(p: client.Protocol, c: Cx) -> Option[http.Response] {
     None
 }
 
-pub fn unknown_operation(p: client.Protocol) -> http.Response {
+fn unknown_operation(p: client.Protocol) -> http.Response {
     message_error(p, 404, "UnknownOperationException", String.from("no operation matches the request"))
 }
 
 /// The handler failed for a reason the model doesn't name. The reason is not sent.
-pub fn internal(p: client.Protocol) -> http.Response {
+fn internal(p: client.Protocol) -> http.Response {
     message_error(p, 500, "InternalFailure", String.from("internal failure"))
 }
 
 /// Whether `r` is a rpcv2Cbor call: a POST with `smithy-protocol: rpc-v2-cbor` whose path
 /// ends `/service/<service>/operation/<operation>`.
-pub fn rpc_route(r: http.Request, service: str, operation: str) -> bool {
+fn rpc_route(r: http.Request, service: str, operation: str) -> bool {
     if !http.eq_s(r.method, "POST") { return false }
     let mark = http.find_s(r.headers, "smithy-protocol").unwrap_or(List.new())
     if !bytes.eq(mark, sys.lit("rpc-v2-cbor")) { return false }
@@ -642,7 +642,7 @@ pub fn rpc_route(r: http.Request, service: str, operation: str) -> bool {
     p.len() >= tail.len() && bytes.eq(bytes.slice(p, p.len() - tail.len(), p.len()), tail)
 }
 
-fn media_type(v: List[u8]) -> List[u8] {
+private fn media_type(v: List[u8]) -> List[u8] {
     let t = match bytes.find_byte(v, 59, 0) {
         Some(k) => bytes.slice(v, 0, k)
         None => v
@@ -651,7 +651,7 @@ fn media_type(v: List[u8]) -> List[u8] {
 }
 
 /// The number of members of an object that are set: not null, and not the `__type` hint.
-pub fn set_members(d: json.Doc, id: u32) -> u32 {
+fn set_members(d: json.Doc, id: u32) -> u32 {
     let mut n: u32 = 0
     for i in 0..json.len(d, id) {
         let key = json.as_str(d, json.key_at(d, id, i).unwrap()).unwrap_or(List.new())
@@ -664,7 +664,7 @@ pub fn set_members(d: json.Doc, id: u32) -> u32 {
 /// 415 when the request's body is said to be something other than `want` (`""`: anything;
 /// `"-"`: the operation takes no body, so one must not be described);
 /// 406 when its Accept admits neither `*/*` nor `give`.
-pub fn negotiate(p: client.Protocol, r: http.Request, want: str, give: str) -> Option[http.Response] {
+fn negotiate(p: client.Protocol, r: http.Request, want: str, give: str) -> Option[http.Response] {
     if strings.starts_with(want, "-") && r.body.len() > 0 {
         if http.find_s(r.headers, "content-type").is_some() {
             return Some(message_error(p, 415, "UnsupportedMediaTypeException", String.from("unsupported Content-Type")))

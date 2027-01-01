@@ -21,24 +21,24 @@ import json
 import smithy.idl
 import smithy.prelude
 
-pub type Trait = { id: String, value: u32 }
+type Trait = { id: String, value: u32 }
 
-pub type Member = { name: String, target: String, traits: List[Trait] }
+type Member = { name: String, target: String, traits: List[Trait] }
 
 /// A property of a shape other than its members, mixins and traits: its value is a node of the
 /// model's doc (`{"target": id}` for a shape reference, an array of those for a list of them).
-pub type Prop = { key: String, value: u32 }
+type Prop = { key: String, value: u32 }
 
-pub type Shape = { id: String, kind: String, members: List[Member], traits: List[Trait], mixins: List[String], props: List[Prop] }
+type Shape = { id: String, kind: String, members: List[Member], traits: List[Trait], mixins: List[String], props: List[Prop] }
 
-pub type Model = { doc: json.Doc, shapes: List[Shape], index: Map[String, usize], meta_keys: List[String], meta_vals: List[u32], version: String }
+type Model = { doc: json.Doc, shapes: List[Shape], index: Map[String, usize], meta_keys: List[String], meta_vals: List[u32], version: String }
 
-fn txt(b: List[u8]) -> String { String.from_bytes(b).unwrap_or(String.from("?")) }
+private fn txt(b: List[u8]) -> String { String.from_bytes(b).unwrap_or(String.from("?")) }
 
-fn s(x: str) -> String { String.from(x) }
+private fn s(x: str) -> String { String.from(x) }
 
 /// A JSON AST document from its text.
-pub fn load_json(text: List[u8]) -> Result[json.Doc, String] {
+fn load_json(text: List[u8]) -> Result[json.Doc, String] {
     match json.parse(text) {
         Ok(d) => Ok(d)
         Err(e) => Err(txt(json.error_text(e)))
@@ -46,7 +46,7 @@ pub fn load_json(text: List[u8]) -> Result[json.Doc, String] {
 }
 
 /// A model from `.smithy` files' texts and names.
-pub fn from_idl(files: List[(List[u8], String)], with_prelude: bool) -> Result[Model, String] {
+fn from_idl(files: List[(List[u8], String)], with_prelude: bool) -> Result[Model, String] {
     let mut docs: List[json.Doc] = List.new()
     for (src, name) in files {
         match idl.parse(src, name) {
@@ -60,7 +60,7 @@ pub fn from_idl(files: List[(List[u8], String)], with_prelude: bool) -> Result[M
 // ------------------------------------------------------------------ copying nodes
 
 /// Copies node `id` of `src` into `dst`.
-pub fn copy_node(src: json.Doc, id: u32, inout dst: json.Doc) -> u32 {
+fn copy_node(src: json.Doc, id: u32, inout dst: json.Doc) -> u32 {
     let k = json.kind(src, id)
     if k == json.NULL { return json.new_null(inout dst) }
     if k == json.BOOL { return json.new_bool(inout dst, json.as_bool(src, id).unwrap()) }
@@ -81,7 +81,7 @@ pub fn copy_node(src: json.Doc, id: u32, inout dst: json.Doc) -> u32 {
 }
 
 /// Whether two nodes (of one doc) are equal as JSON values (object keys in any order).
-pub fn same(d: json.Doc, a: u32, b: u32) -> bool {
+fn same(d: json.Doc, a: u32, b: u32) -> bool {
     let k = json.kind(d, a)
     if k != json.kind(d, b) { return false }
     if k == json.NULL { return true }
@@ -105,7 +105,7 @@ pub fn same(d: json.Doc, a: u32, b: u32) -> bool {
     true
 }
 
-fn get_str(d: json.Doc, id: u32, key: str) -> Option[String] {
+private fn get_str(d: json.Doc, id: u32, key: str) -> Option[String] {
     match json.field(d, id, key) {
         Some(n) => match json.as_str(d, n) {
             Some(b) => Some(txt(b))
@@ -117,10 +117,10 @@ fn get_str(d: json.Doc, id: u32, key: str) -> Option[String] {
 
 // ------------------------------------------------------------------ assembling
 
-type Pending = { id: String, traits: List[Trait] }
+private type Pending = { id: String, traits: List[Trait] }
 
 /// Merges trait `t` into `list`: added, or merged with the same trait already there.
-fn merge_trait(inout d: json.Doc, inout list: List[Trait], t: Trait, owner: String) -> Result[(), String] {
+private fn merge_trait(inout d: json.Doc, inout list: List[Trait], t: Trait, owner: String) -> Result[(), String] {
     for i in 0..list.len() {
         if list[i].id == t.id {
             let a = list[i].value
@@ -144,7 +144,7 @@ fn merge_trait(inout d: json.Doc, inout list: List[Trait], t: Trait, owner: Stri
     Ok(())
 }
 
-fn traits_of(src: json.Doc, node: u32, inout dst: json.Doc) -> List[Trait] {
+private fn traits_of(src: json.Doc, node: u32, inout dst: json.Doc) -> List[Trait] {
     let mut out: List[Trait] = List.new()
     match json.field(src, node, "traits") {
         Some(t) => {
@@ -158,13 +158,13 @@ fn traits_of(src: json.Doc, node: u32, inout dst: json.Doc) -> List[Trait] {
     out
 }
 
-fn member_of(src: json.Doc, name: String, node: u32, inout dst: json.Doc) -> Member {
+private fn member_of(src: json.Doc, name: String, node: u32, inout dst: json.Doc) -> Member {
     let target = get_str(src, node, "target").unwrap_or(String.from(""))
     Member(name, target, traits_of(src, node, inout dst))
 }
 
 /// A shape from its JSON AST object.
-fn shape_of(src: json.Doc, id: String, node: u32, inout dst: json.Doc) -> Shape {
+private fn shape_of(src: json.Doc, id: String, node: u32, inout dst: json.Doc) -> Shape {
     let kind = get_str(src, node, "type").unwrap_or(String.from(""))
     let mut members: List[Member] = List.new()
     let mut mixins: List[String] = List.new()
@@ -204,7 +204,7 @@ fn shape_of(src: json.Doc, id: String, node: u32, inout dst: json.Doc) -> Shape 
 }
 
 /// The model of the documents (and of the prelude, when asked).
-pub fn assemble(docs: List[json.Doc], with_prelude: bool) -> Result[Model, String] {
+fn assemble(docs: List[json.Doc], with_prelude: bool) -> Result[Model, String] {
     let mut all = docs.copy()
     if with_prelude {
         match idl.parse(prelude.text(), String.from("prelude.smithy")) {
@@ -301,7 +301,7 @@ pub fn assemble(docs: List[json.Doc], with_prelude: bool) -> Result[Model, Strin
 /// give them), empty lists of errors, operations and resources are left out, a string enum's
 /// member that no mixin gives has `enumValue` set to its name, and a trait applied without a
 /// value (`@tags`) to a list-shaped trait is `[]`, not `{}`.
-fn normalize(inout m: Model) {
+private fn normalize(inout m: Model) {
     for i in 0..m.shapes.len() {
         let sh = m.shapes[i].copy()
         let mut props: List[Prop] = List.new()
@@ -346,7 +346,7 @@ fn normalize(inout m: Model) {
     }
 }
 
-fn coerce(inout m: Model, t: Trait) -> u32 {
+private fn coerce(inout m: Model, t: Trait) -> u32 {
     if json.kind(m.doc, t.value) != json.OBJECT || json.len(m.doc, t.value) != 0 { return t.value }
     let k = kind(m, t.id.copy())
     if k == s("list") || k == s("set") { return json.new_array(inout m.doc, List.new()) }
@@ -354,7 +354,7 @@ fn coerce(inout m: Model, t: Trait) -> u32 {
 }
 
 /// The members a shape has through its mixins (transitively), in order.
-fn inherited(m: Model, sh: Shape) -> List[Member] {
+private fn inherited(m: Model, sh: Shape) -> List[Member] {
     let mut out: List[Member] = List.new()
     for mx in sh.mixins {
         match m.index.get(mx.copy()) {
@@ -369,7 +369,7 @@ fn inherited(m: Model, sh: Shape) -> List[Member] {
     out
 }
 
-fn prop(sh: Shape, key: str) -> Option[u32] {
+private fn prop(sh: Shape, key: str) -> Option[u32] {
     for p in sh.props {
         if p.key == s(key) { return Some(p.value) }
     }
@@ -378,7 +378,7 @@ fn prop(sh: Shape, key: str) -> Option[u32] {
 
 /// Elided members: from a mixin, the member stays inherited and its traits become an apply;
 /// from a `for` resource, the member gets the resource's identifier or property's target.
-fn resolve_elided(inout m: Model) -> Result[(), String] {
+private fn resolve_elided(inout m: Model) -> Result[(), String] {
     let mut extra: List[Pending] = List.new()
     for i in 0..m.shapes.len() {
         let sh = m.shapes[i].copy()
@@ -454,7 +454,7 @@ fn resolve_elided(inout m: Model) -> Result[(), String] {
 
 /// An `apply`: traits onto a shape or a member. A member a shape inherits from a mixin gets
 /// a local copy that carries the traits.
-fn apply(inout m: Model, p: Pending) -> Result[(), String] {
+private fn apply(inout m: Model, p: Pending) -> Result[(), String] {
     let (root, member) = match bytes.find_byte(p.id.bytes(), 36, 0) {
         Some(k) => (txt(bytes.slice(p.id.bytes(), 0, k)), Some(txt(bytes.slice(p.id.bytes(), k + 1, p.id.len())))),
         None => (p.id.copy(), None)
@@ -514,14 +514,14 @@ fn apply(inout m: Model, p: Pending) -> Result[(), String] {
 // ------------------------------------------------------------------ lookups
 
 /// The shape with this absolute id.
-pub fn shape(m: Model, id: str) -> Option[Shape] {
+fn shape(m: Model, id: str) -> Option[Shape] {
     match m.index.get(String.from(id)) {
         Some(k) => Some(m.shapes[k].copy())
         None => None
     }
 }
 
-pub fn shape_s(m: Model, id: String) -> Option[Shape] {
+fn shape_s(m: Model, id: String) -> Option[Shape] {
     match m.index.get(id) {
         Some(k) => Some(m.shapes[k].copy())
         None => None
@@ -530,7 +530,7 @@ pub fn shape_s(m: Model, id: String) -> Option[Shape] {
 
 /// The kind of the shape `id` (`structure`, `string`, ...); the prelude's simple shapes are
 /// known even when the prelude isn't part of the model. Empty if unknown.
-pub fn kind(m: Model, id: String) -> String {
+fn kind(m: Model, id: String) -> String {
     match m.index.get(id.copy()) {
         Some(k) => return m.shapes[k].kind.copy()
         None => {}
@@ -553,20 +553,20 @@ pub fn kind(m: Model, id: String) -> String {
 }
 
 /// The value of trait `id` in `traits`.
-pub fn trait_of(traits: List[Trait], id: str) -> Option[u32] {
+fn trait_of(traits: List[Trait], id: str) -> Option[u32] {
     for t in traits {
         if t.id == String.from(id) { return Some(t.value) }
     }
     None
 }
 
-pub fn has_trait(traits: List[Trait], id: str) -> bool { trait_of(traits, id).is_some() }
+fn has_trait(traits: List[Trait], id: str) -> bool { trait_of(traits, id).is_some() }
 
 // ------------------------------------------------------------------ flattening
 
 /// The model with every mixin's members and traits copied into the shapes that use it, the
 /// mixins themselves left out, and no shape listing mixins.
-pub fn flatten(m: Model) -> Model {
+fn flatten(m: Model) -> Model {
     let mut out = m.copy()
     let mut shapes: List[Shape] = List.new()
     for sh in m.shapes {
@@ -580,7 +580,7 @@ pub fn flatten(m: Model) -> Model {
     out
 }
 
-fn flat_shape(m: Model, sh: Shape, inout d: json.Doc) -> Shape {
+private fn flat_shape(m: Model, sh: Shape, inout d: json.Doc) -> Shape {
     if sh.mixins.len() == 0 { return sh }
     let mut members: List[Member] = List.new()
     let mut traits: List[Trait] = List.new()
@@ -653,7 +653,7 @@ fn flat_shape(m: Model, sh: Shape, inout d: json.Doc) -> Shape {
 /// A property onto those a shape has from its mixins: lists (errors, operations, ...) join,
 /// the mixin's items first, without repeats; objects (rename, identifiers, ...) merge, the
 /// later key winning; anything else replaces.
-fn merge_prop(inout d: json.Doc, inout props: List[Prop], p: Prop) {
+private fn merge_prop(inout d: json.Doc, inout props: List[Prop], p: Prop) {
     for i in 0..props.len() {
         if props[i].key != p.key { continue }
         let a = props[i].value
@@ -702,7 +702,7 @@ fn merge_prop(inout d: json.Doc, inout props: List[Prop], p: Prop) {
 }
 
 /// Adds a member, or merges it into the inherited one of that name (its traits win).
-fn set_member(inout members: List[Member], x: Member) {
+private fn set_member(inout members: List[Member], x: Member) {
     for i in 0..members.len() {
         if members[i].name == x.name {
             let mut traits = members[i].traits.copy()
@@ -725,10 +725,10 @@ fn set_member(inout members: List[Member], x: Member) {
 
 // ------------------------------------------------------------------ writing
 
-fn cmp_str(a: String, b: String) -> Ordering { a.compare(b) }
+private fn cmp_str(a: String, b: String) -> Ordering { a.compare(b) }
 
 /// Writes node `id` with object keys sorted.
-pub fn write_sorted(inout out: List[u8], d: json.Doc, id: u32) {
+fn write_sorted(inout out: List[u8], d: json.Doc, id: u32) {
     let k = json.kind(d, id)
     if k == json.ARRAY {
         out.push(91)
@@ -763,7 +763,7 @@ pub fn write_sorted(inout out: List[u8], d: json.Doc, id: u32) {
     out.push(125)
 }
 
-fn write_traits(inout out: List[u8], d: json.Doc, traits: List[Trait]) {
+private fn write_traits(inout out: List[u8], d: json.Doc, traits: List[Trait]) {
     let mut ts = traits.copy()
     ts = sort.sort_by(ts, |a: Trait, b: Trait| -> Ordering { cmp_str(a.id.copy(), b.id.copy()) })
     out.push(123)
@@ -778,7 +778,7 @@ fn write_traits(inout out: List[u8], d: json.Doc, traits: List[Trait]) {
     out.push(125)
 }
 
-fn write_member(inout out: List[u8], d: json.Doc, x: Member) {
+private fn write_member(inout out: List[u8], d: json.Doc, x: Member) {
     out.push(123)
     json.quote_into(inout out, sys.lit("target"))
     out.push(58)
@@ -793,7 +793,7 @@ fn write_member(inout out: List[u8], d: json.Doc, x: Member) {
 /// One line per shape (the prelude's left out), sorted by id: `id {shape JSON, keys sorted}`.
 /// Members are sorted by name, so only what the model says, not the order it was written in,
 /// counts.
-pub fn canonical(m: Model) -> List[u8] {
+fn canonical(m: Model) -> List[u8] {
     let mut shapes = m.shapes.copy()
     shapes = sort.sort_by(shapes, |a: Shape, b: Shape| -> Ordering { cmp_str(a.id.copy(), b.id.copy()) })
     let mut out: List[u8] = List.new()
@@ -809,7 +809,7 @@ pub fn canonical(m: Model) -> List[u8] {
 
 /// The model as a Smithy JSON AST document (`smithy`, `metadata`, `shapes`; the prelude's
 /// shapes left out): shapes sorted by id, members in their order, other object keys sorted.
-pub fn to_json(m: Model) -> List[u8] {
+fn to_json(m: Model) -> List[u8] {
     let mut shapes = m.shapes.copy()
     shapes = sort.sort_by(shapes, |a: Shape, b: Shape| -> Ordering { cmp_str(a.id.copy(), b.id.copy()) })
     let mut out = sys.lit("{{\"smithy\":")
@@ -840,7 +840,7 @@ pub fn to_json(m: Model) -> List[u8] {
 }
 
 /// One shape's JSON AST object, keys sorted.
-fn write_shape(inout out: List[u8], m: Model, sh: Shape, sort_members: bool) {
+private fn write_shape(inout out: List[u8], m: Model, sh: Shape, sort_members: bool) {
     // keys sorted: members/member/key/value, mixins, props, traits, type
     let mut parts: List[(String, List[u8])] = List.new()
     if sh.kind == s("list") || sh.kind == s("set") || sh.kind == s("map") {

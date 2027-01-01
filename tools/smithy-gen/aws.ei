@@ -13,11 +13,11 @@ import smithy_gen.authplan
 import smithy_gen.gen
 
 /// The api-models-aws commit eider-aws's modules are generated from (named in their header).
-pub const MODELS_PIN: str = "fb6d69ae26df239994b063525a94519af8ef1392"
+const MODELS_PIN: str = "fb6d69ae26df239994b063525a94519af8ef1392"
 
 /// The services whose modname isn't the one `modname_of` derives, and the first ones eider-aws
 /// shipped (scripts/gen-check.sh): (model directory, modname name).
-pub fn services() -> List[(String, String)] {
+fn services() -> List[(String, String)] {
     let mut out: List[(String, String)] = List.new()
     for (d, m) in [("sts", "sts"), ("dynamodb", "dynamodb"), ("dynamodb-streams", "dynamodbstreams"), ("sqs", "sqs"), ("sns", "sns"), ("s3", "s3"),
                    ("kms", "kms"), ("secrets-manager", "secretsmanager"), ("ssm", "ssm"),
@@ -28,7 +28,7 @@ pub fn services() -> List[(String, String)] {
 }
 
 /// The modname of a service that `services` doesn't name: its model directory without dashes.
-pub fn modname_of(dir: String) -> String {
+fn modname_of(dir: String) -> String {
     for (d, m) in services() {
         if d == dir.copy() { return m }
     }
@@ -41,10 +41,10 @@ pub fn modname_of(dir: String) -> String {
 
 /// The smithy commit whose protocol test models eider-aws's tests/protocol clients and test
 /// programs are made from.
-pub const SMITHY_PIN: str = "3109c8e7815d26375dc8f123afc6edff31f8defc"
+const SMITHY_PIN: str = "3109c8e7815d26375dc8f123afc6edff31f8defc"
 
 /// Smithy's AWS protocol test services eider-aws tests its runtime with: (module, service id).
-pub fn protocol_services() -> List[(String, String)] {
+fn protocol_services() -> List[(String, String)] {
     let mut out: List[(String, String)] = List.new()
     for (m, sid) in [("json10", "aws.protocoltests.json10#JsonRpc10"), ("json11", "aws.protocoltests.json#JsonProtocol"),
                      ("query", "aws.protocoltests.query#AwsQuery"), ("restjson", "aws.protocoltests.restjson#RestJson"),
@@ -57,7 +57,7 @@ pub fn protocol_services() -> List[(String, String)] {
 
 /// Why the protocol test case `id` is left out of eider-aws's test programs, if it is (each
 /// prints `skip <id>: <reason>`).
-pub fn skip_reason(id: String) -> Option[String] {
+fn skip_reason(id: String) -> Option[String] {
     for x in ["QueryProtocolIdempotencyTokenAutoFill",
               "RestJsonQueryIdempotencyTokenAutoFill",
               "QueryIdempotencyTokenAutoFill", "Ec2ProtocolIdempotencyTokenAutoFill"] {
@@ -71,7 +71,7 @@ pub fn skip_reason(id: String) -> Option[String] {
 }
 
 /// The target for protocol test service `sid` as module `aws.tests.protocol.<name>`.
-pub fn protocol_target(name: String, sid: String) -> Target {
+fn protocol_target(name: String, sid: String) -> Target {
     let pin = String.from(SMITHY_PIN).slice(0, 12)
     let mut h: List[String] = List.new()
     h.push("//! aws.tests.protocol.{name}: a client for Smithy's protocol test service {sid}.")
@@ -80,9 +80,9 @@ pub fn protocol_target(name: String, sid: String) -> Target {
     Target(name, String.from(""), Some(sid), Some(h))
 }
 
-fn s(x: str) -> String { String.from(x) }
+private fn s(x: str) -> String { String.from(x) }
 
-fn protocol(traits: List[model.Trait]) -> Option[String] {
+private fn protocol(traits: List[model.Trait]) -> Option[String] {
     if model.has_trait(traits.copy(), "aws.protocols#awsJson1_0") { return Some(s("AwsJson1_0")) }
     if model.has_trait(traits.copy(), "aws.protocols#awsJson1_1") { return Some(s("AwsJson1_1")) }
     if model.has_trait(traits.copy(), "aws.protocols#restJson1") { return Some(s("RestJson1")) }
@@ -94,22 +94,22 @@ fn protocol(traits: List[model.Trait]) -> Option[String] {
 }
 
 /// A generated module: its text, its number of operations, and the generator that wrote it.
-pub type Module = { text: String, ops: usize, gen: gen.Gen }
+type Module = { text: String, ops: usize, gen: gen.Gen }
 
 /// The rules of a service that has none (Smithy's protocol test services): its endpoint is
 /// the configured one (`with_endpoint`, AWS_ENDPOINT_URL...). Written as
 /// `gen.py_dumps` writes a rule set.
-const ENDPOINT_ONLY_RULES: str = r#"{"version":"1.0","parameters":{"Region":{"type":"String","builtIn":"AWS::Region"},"UseFIPS":{"type":"Boolean","builtIn":"AWS::UseFIPS","required":true,"default":false},"UseDualStack":{"type":"Boolean","builtIn":"AWS::UseDualStack","required":true,"default":false},"Endpoint":{"type":"String","builtIn":"SDK::Endpoint"}},"rules":[{"conditions":[{"fn":"isSet","argv":[{"ref":"Endpoint"}]}],"endpoint":{"url":{"ref":"Endpoint"}},"type":"endpoint"},{"conditions":[],"error":"this service has no endpoint rules: configure an endpoint","type":"error"}]}"#
+private const ENDPOINT_ONLY_RULES: str = r#"{"version":"1.0","parameters":{"Region":{"type":"String","builtIn":"AWS::Region"},"UseFIPS":{"type":"Boolean","builtIn":"AWS::UseFIPS","required":true,"default":false},"UseDualStack":{"type":"Boolean","builtIn":"AWS::UseDualStack","required":true,"default":false},"Endpoint":{"type":"String","builtIn":"SDK::Endpoint"}},"rules":[{"conditions":[{"fn":"isSet","argv":[{"ref":"Endpoint"}]}],"endpoint":{"url":{"ref":"Endpoint"}},"type":"endpoint"},{"conditions":[],"error":"this service has no endpoint rules: configure an endpoint","type":"error"}]}"#
 
 /// What to generate: the module's name (`aws.<name>`), the model's directory in api-models-aws
 /// (named in the header), the service (None: the model's first), and the module's `//!` lines
 /// in place of the api-models-aws ones (None: those).
-pub type Target = { name: String, model_dir: String, service: Option[String], header: Option[List[String]] }
+type Target = { name: String, model_dir: String, service: Option[String], header: Option[List[String]] }
 
-pub fn target(name: String, model_dir: String) -> Target { Target(name, model_dir, None, None) }
+fn target(name: String, model_dir: String) -> Target { Target(name, model_dir, None, None) }
 
 /// `aws.sqs`'s message checksum checks (`gen.Options.checked`), on `aws.message_md5`.
-const SQS_CHECKS: str = r"""
+private const SQS_CHECKS: str = r"""
 // The MD5 checksums SQS returns against the messages (`Config.with_message_checksums`): what
 // was sent is compared with what SQS says it got, what is received with what came with it.
 fn md5_attributes(m: Option[Map[String, MessageAttributeValue]]) -> List[message_md5.Attribute] {
@@ -169,7 +169,7 @@ fn check_receive_message(c: Client, _input: ReceiveMessageRequest, out: ReceiveM
 """
 
 /// The module for the target's service.
-pub fn generate(m: model.Model, tg: Target) -> Result[Module, String] {
+fn generate(m: model.Model, tg: Target) -> Result[Module, String] {
     let modname = tg.name.copy()
     let model_dir = tg.model_dir.copy()
     let svc_id = match tg.service {
@@ -240,10 +240,10 @@ pub fn generate(m: model.Model, tg: Target) -> Result[Module, String] {
     if sdk_id == s("Glacier") { o.push_str("import aws.tree_hash\n") }
     o.push_str("\n")
     o.append("/// A {sdk_id} client: the shared configuration and the service's endpoint rules.\n")
-    o.push_str(r"pub type Client = { cfg: runtime.Config, svc: runtime.Service }" "\n")
+    o.push_str(r"type Client = { cfg: runtime.Config, svc: runtime.Service }" "\n")
     o.push_str("\n")
     o.push_str("/// A client with the settings in `cfg`.\n")
-    o.push_str(r"pub fn new(cfg: runtime.Config) -> Result[Client, String] {" "\n")
+    o.push_str(r"fn new(cfg: runtime.Config) -> Result[Client, String] {" "\n")
     o.push_str("    let rules = partitions.ruleset(sys.lit(RULES))?\n")
     let flag = if is_s3 { "true" } else { "false" }
     o.append("    Ok(Client(cfg, runtime.Service(String.from({gen.ei_str(sdk_id.copy())}), String.from({gen.ei_str(signing)}), client.{proto}, String.from({gen.ei_str(g.version.copy())}), rules, String.from({gen.ei_str(gen.local(svc_id.copy()))}), {flag})))\n")
@@ -260,14 +260,14 @@ pub fn generate(m: model.Model, tg: Target) -> Result[Module, String] {
         None => { rj = sys.lit(ENDPOINT_ONLY_RULES) }
     }
     let rtext = gen.ei_str(String.from_bytes(rj).unwrap_or(String.from("")))
-    o.append("const RULES: str = {rtext}\n")
+    o.append("private const RULES: str = {rtext}\n")
     Ok(Module(o, n, g))
 }
 
 /// A client module for a service that is not AWS's: no signing, no endpoint rules, no
 /// retries. Its `Client` takes the endpoint, and the module carries its own transport, so
 /// that `smithy` itself needs no network capability.
-pub fn plain_client(m: model.Model, service: Option[String], head: List[String]) -> Result[String, String] {
+fn plain_client(m: model.Model, service: Option[String], head: List[String]) -> Result[String, String] {
     let svc_id = match service {
         Some(x) => x
         None => match gen.first_service(m) {
@@ -308,8 +308,8 @@ pub fn plain_client(m: model.Model, service: Option[String], head: List[String])
     for line in plain_prelude() {
         let mut l = String.from(line)
         if secured {
-            if line == r#"pub type Client = { endpoint: String, http: pool.Client, timeout: time.Duration }"# {
-                l = String.from("pub type Client = {{ endpoint: String, http: pool.Client, timeout: time.Duration, credentials: authn.Credentials }}")
+            if line == r#"type Client = { endpoint: String, http: pool.Client, timeout: time.Duration }"# {
+                l = String.from("type Client = {{ endpoint: String, http: pool.Client, timeout: time.Duration, credentials: authn.Credentials }}")
             }
             if line == r#"    Ok(Client(endpoint, c.with_max_redirects(0), time.seconds(30)))"# {
                 l = String.from("    Ok(Client(endpoint, c.with_max_redirects(0), time.seconds(30), authn.credentials()))")
@@ -323,20 +323,20 @@ pub fn plain_client(m: model.Model, service: Option[String], head: List[String])
     }
     if secured { client_auth(g, pl, inout o) }
     let body = if gz { "compress.gzipped(req)" } else { "req" }
-    o.append("fn send(c: Client, req: client.Request) -> Result[client.Response, client.Error] uses net, io, clock, threads {{\n    transport(c, client.{proto}, {body})\n}}\n\n")
+    o.append("private fn send(c: Client, req: client.Request) -> Result[client.Response, client.Error] uses net, io, clock, threads {{\n    transport(c, client.{proto}, {body})\n}}\n\n")
     gen.body(g, inout o)
     Ok(o)
 }
 
 // the credentials a plain client takes, and which of them each operation is sent with
-fn lines(inout o: String, xs: List[str]) {
+private fn lines(inout o: String, xs: List[str]) {
     for x in xs {
         o.push_str(x)
         o.push_str("\n")
     }
 }
 
-fn client_auth(g: gen.Gen, pl: authplan.Plan, inout o: String) {
+private fn client_auth(g: gen.Gen, pl: authplan.Plan, inout o: String) {
     lines(inout o, List[r#"impl Client {"#])
     if authplan.takes(pl, authplan.BEARER) {
         lines(inout o, List[
@@ -378,7 +378,7 @@ fn client_auth(g: gen.Gen, pl: authplan.Plan, inout o: String) {
     }
     lines(inout o, List[r#"}"#, ""])
     o.push_str("// the schemes each operation accepts, as the model orders them\n")
-    lines(inout o, List[r#"fn schemes_of(op: String) -> List[authn.Scheme] {"#])
+    lines(inout o, List[r#"private fn schemes_of(op: String) -> List[authn.Scheme] {"#])
     let mut at = 0 as usize
     for oid in g.ops {
         let x = pl.ops[at].copy()
@@ -408,19 +408,19 @@ fn client_auth(g: gen.Gen, pl: authplan.Plan, inout o: String) {
 }
 
 /// What a plain client module starts with.
-fn plain_prelude() -> List[str] {
+private fn plain_prelude() -> List[str] {
     List[
         r#"/// Where the service is (`http://host:port`, `https://host/base`) and how to reach it."#,
-        r#"pub type Client = { endpoint: String, http: pool.Client, timeout: time.Duration }"#,
+        r#"type Client = { endpoint: String, http: pool.Client, timeout: time.Duration }"#,
         r#""#,
         r#"/// A client for `endpoint` with a 30 second timeout; https trusts the system's roots."#,
-        r#"pub fn new(endpoint: String) -> Result[Client, ioerror.Error] uses fs {"#,
+        r#"fn new(endpoint: String) -> Result[Client, ioerror.Error] uses fs {"#,
         r#"    let c = if bytes.starts_with(endpoint.bytes(), sys.lit("https:")) { pool.system()? } else { pool.new() }"#,
         r#"    Ok(Client(endpoint, c.with_max_redirects(0), time.seconds(30)))"#,
         r#"}"#,
         r#""#,
         r#"/// Sends `req`; a status of 300 or more is the protocol's error."#,
-        r#"fn transport(c: Client, p: client.Protocol, req: client.Request) -> Result[client.Response, client.Error] uses net, io, clock, threads {"#,
+        r#"private fn transport(c: Client, p: client.Protocol, req: client.Request) -> Result[client.Response, client.Error] uses net, io, clock, threads {"#,
         r#"    let mut url = c.endpoint.bytes()"#,
         r#"    if url.len() > 0 && url[url.len() - 1] == 47 { url = bytes.slice(url, 0, url.len() - 1) }"#,
         r#"    // @endpoint's hostPrefix goes before the host"#,

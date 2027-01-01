@@ -8,9 +8,9 @@ import http.jwt
 import smithy.authn
 import vault.server
 
-pub type Store = { greeting: String }
+type Store = { greeting: String }
 
-fn who(c: authn.Caller) -> String {
+private fn who(c: authn.Caller) -> String {
     if c.is_anonymous() { return String.from("anonymous") }
     let mut s = c.scheme.copy()
     s.push_str(":")
@@ -46,11 +46,11 @@ impl server.VaultService for Store {
 
 /// The signing key of the example's JWTs. A real service reads its keys from its
 /// configuration.
-pub fn jwt_secret() -> List[u8] { sys.lit("an example secret of 32 bytes...") }
+fn jwt_secret() -> List[u8] { sys.lit("an example secret of 32 bytes...") }
 
 /// The verifiers: HS256 JWTs from `https://issuer.example` for `vault`, and fixed tables for
 /// the other schemes.
-pub fn verifiers(hosts: List[String]) -> server.Verifiers uses clock {
+fn verifiers(hosts: List[String]) -> server.Verifiers uses clock {
     let keyset = jwt.keyset().add("k1", jwt.Secret(jwt_secret()))
     let jwts = authn.jwt_verifier(jwt.validation(List[jwt.HS256]), keyset, "https://issuer.example", "vault")
     let bearer: auth.BearerVerifier = |token: List[u8]| -> auth.Verdict {

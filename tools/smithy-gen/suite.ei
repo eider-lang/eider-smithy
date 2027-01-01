@@ -14,21 +14,21 @@ import smithy_gen.aws
 import smithy_gen.gen
 
 /// A test program: the source, the expected output, and the numbers of cases and skips.
-pub type Suite = { text: String, expect: String, cases: usize, skipped: usize }
+type Suite = { text: String, expect: String, cases: usize, skipped: usize }
 
 // `fns` are the Eider functions, `calls` main's lines, `expect` the .out lines
-pub type Cases = { fns: List[String], calls: List[String], expect: List[String], maps: i32, skipped: usize }
+type Cases = { fns: List[String], calls: List[String], expect: List[String], maps: i32, skipped: usize }
 
-fn s(x: str) -> String { String.from(x) }
-fn is(a: String, b: str) -> bool { a == String.from(b) }
+private fn s(x: str) -> String { String.from(x) }
+private fn is(a: String, b: str) -> bool { a == String.from(b) }
 
-pub fn cat(parts: List[String]) -> String {
+fn cat(parts: List[String]) -> String {
     let mut out = String.from("")
     for p in parts { out.append(p.copy()) }
     out
 }
 
-pub fn join(xs: List[String], sep: str) -> String {
+fn join(xs: List[String], sep: str) -> String {
     let mut out = String.from("")
     for i in 0..xs.len() {
         if i > 0 { out.push_str(sep) }
@@ -37,10 +37,10 @@ pub fn join(xs: List[String], sep: str) -> String {
     out
 }
 
-pub fn lit(x: String) -> String { gen.ei_str(x) }
+fn lit(x: String) -> String { gen.ei_str(x) }
 
 // `x` with its braces doubled, for the inside of an interpolated literal
-fn braces(x: String) -> String {
+private fn braces(x: String) -> String {
     let mut out: List[u8] = List.new()
     for c in x.bytes() {
         out.push(c)
@@ -53,7 +53,7 @@ fn braces(x: String) -> String {
 
 /// `x` as Python's repr writes a float: the shortest digits, in exponent form (`1e+16`,
 /// `1e-05`) when the decimal exponent is under -4 or at least 16.
-fn py_float(x: f64) -> String {
+private fn py_float(x: f64) -> String {
     let t = "{x}".bytes()
     let mut neg = false
     let mut digits: List[u8] = List.new()
@@ -130,14 +130,14 @@ fn py_float(x: f64) -> String {
     String.from_bytes(out).unwrap_or(String.from(""))
 }
 
-fn is_float_text(t: List[u8]) -> bool {
+private fn is_float_text(t: List[u8]) -> bool {
     for c in t {
         if c == 46 || c == 101 || c == 69 { return true }
     }
     false
 }
 
-fn number(d: json.Doc, id: u32) -> Result[f64, String] {
+private fn number(d: json.Doc, id: u32) -> Result[f64, String] {
     match json.num_text(d, id) {
         Some(t) => match strings.parse_f64(String.from_bytes(t).unwrap_or(String.from(""))) {
             Ok(x) => Ok(x)
@@ -148,7 +148,7 @@ fn number(d: json.Doc, id: u32) -> Result[f64, String] {
 }
 
 // an integer's text (Python's str(int(v)))
-pub fn int_text(d: json.Doc, id: u32) -> Result[String, String] {
+fn int_text(d: json.Doc, id: u32) -> Result[String, String] {
     let t = match json.num_text(d, id) {
         Some(x) => x
         None => return Err(s("a value that isn't a number"))
@@ -160,7 +160,7 @@ pub fn int_text(d: json.Doc, id: u32) -> Result[String, String] {
 }
 
 // `time.timestamp(secs, nanos)` for epoch seconds, from their shortest decimal digits
-fn timestamp(d: json.Doc, id: u32) -> Result[String, String] {
+private fn timestamp(d: json.Doc, id: u32) -> Result[String, String] {
     if json.kind(d, id) == json.STRING { return Err(s("a timestamp given as text")) }
     let t = match json.num_text(d, id) {
         Some(x) => x
@@ -203,7 +203,7 @@ fn timestamp(d: json.Doc, id: u32) -> Result[String, String] {
 // ------------------------------------------------------------------ values
 
 // a type as the test module names it: generated types are svc.<Name>
-fn qualified(g: gen.Gen, ety: String) -> String {
+private fn qualified(g: gen.Gen, ety: String) -> String {
     let mut names: Map[String, bool] = Map.new()
     for sid in g.shapes {
         match g.names.get(sid.copy()) {
@@ -230,10 +230,10 @@ fn qualified(g: gen.Gen, ety: String) -> String {
     String.from_bytes(out).unwrap_or(String.from(""))
 }
 
-fn word(c: u8) -> bool { (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 95 }
+private fn word(c: u8) -> bool { (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 95 }
 
 // the value of object `node`'s key `name`
-fn entry(d: json.Doc, node: Option[u32], name: String) -> Option[u32] {
+private fn entry(d: json.Doc, node: Option[u32], name: String) -> Option[u32] {
     let n = match node {
         Some(x) => x
         None => return None
@@ -245,7 +245,7 @@ fn entry(d: json.Doc, node: Option[u32], name: String) -> Option[u32] {
     None
 }
 
-fn zero(g: gen.Gen, inout c: Cases, sid: String) -> Result[String, String] {
+private fn zero(g: gen.Gen, inout c: Cases, sid: String) -> Result[String, String] {
     let k = gen.kind(g, sid.copy())
     if is(k.copy(), "structure") { return struct_value(g, inout c, sid, None) }
     if is(k, "union") {
@@ -256,7 +256,7 @@ fn zero(g: gen.Gen, inout c: Cases, sid: String) -> Result[String, String] {
 }
 
 // a structure from object `node` (None: an empty one)
-pub fn struct_value(g: gen.Gen, inout c: Cases, sid: String, node: Option[u32]) -> Result[String, String] {
+fn struct_value(g: gen.Gen, inout c: Cases, sid: String, node: Option[u32]) -> Result[String, String] {
     let d = g.m.doc
     let mut fields: List[String] = List.new()
     for mem in gen.members(g, sid.copy()) {
@@ -299,7 +299,7 @@ pub fn struct_value(g: gen.Gen, inout c: Cases, sid: String, node: Option[u32]) 
 }
 
 /// The Eider expression for node `id` as a value of shape `sid`; Err: why the case is skipped.
-pub fn value(g: gen.Gen, inout c: Cases, sid: String, id: u32) -> Result[String, String] {
+fn value(g: gen.Gen, inout c: Cases, sid: String, id: u32) -> Result[String, String] {
     let d = g.m.doc
     let k = gen.kind(g, sid.copy())
     let jk = json.kind(d, id)
@@ -400,7 +400,7 @@ pub fn value(g: gen.Gen, inout c: Cases, sid: String, id: u32) -> Result[String,
     Err("a {k} value")
 }
 
-fn int_or_float(d: json.Doc, id: u32) -> Result[String, String] {
+private fn int_or_float(d: json.Doc, id: u32) -> Result[String, String] {
     let t = match json.num_text(d, id) {
         Some(x) => x
         None => return Err(s("a value that isn't a number"))
@@ -410,14 +410,14 @@ fn int_or_float(d: json.Doc, id: u32) -> Result[String, String] {
 }
 
 /// An empty set of cases, for a suite of another kind to build values with.
-pub fn no_cases() -> Cases { Cases(List.new(), List.new(), List.new(), 0, 0) }
+fn no_cases() -> Cases { Cases(List.new(), List.new(), List.new(), 0, 0) }
 
 // ------------------------------------------------------------------ cases
 
-pub fn text_of(d: json.Doc, case: u32, key: str) -> String { gen.field_str(d, case, key).unwrap_or(String.from("")) }
+fn text_of(d: json.Doc, case: u32, key: str) -> String { gen.field_str(d, case, key).unwrap_or(String.from("")) }
 
 // the strings of the case's array `key`
-pub fn list_of(d: json.Doc, case: u32, key: str) -> List[String] {
+fn list_of(d: json.Doc, case: u32, key: str) -> List[String] {
     let mut out: List[String] = List.new()
     match json.field(d, case, key) {
         Some(a) => {
@@ -429,7 +429,7 @@ pub fn list_of(d: json.Doc, case: u32, key: str) -> List[String] {
 }
 
 // the (name, value) pairs of the case's object `headers`
-pub fn headers_of(d: json.Doc, case: u32) -> List[(String, String)] {
+fn headers_of(d: json.Doc, case: u32) -> List[(String, String)] {
     let mut out: List[(String, String)] = List.new()
     match json.field(d, case, "headers") {
         Some(o) => {
@@ -445,28 +445,28 @@ pub fn headers_of(d: json.Doc, case: u32) -> List[(String, String)] {
 }
 
 // the case's params: None when there are none
-pub fn params(d: json.Doc, case: u32) -> Option[u32] {
+fn params(d: json.Doc, case: u32) -> Option[u32] {
     match json.field(d, case, "params") {
         Some(p) => if json.kind(d, p) == json.NULL { None } else { Some(p) }
         None => None
     }
 }
 
-fn method(oid: String) -> String {
+private fn method(oid: String) -> String {
     let mut f = s("svc.")
     f.append(gen.snake(gen.local(oid)))
     f
 }
 
 // the call of operation `oid` on `c` with input `input`
-fn call_of(oid: String, input: Option[String]) -> String {
+private fn call_of(oid: String, input: Option[String]) -> String {
     match input {
         Some(v) => cat(List[method(oid), s("(c, "), v, s(")")])
         None => cat(List[method(oid), s("(c)")])
     }
 }
 
-fn client_line(d: json.Doc, case: u32, sender: String) -> String {
+private fn client_line(d: json.Doc, case: u32, sender: String) -> String {
     let mut cfg = s("check.config()")
     let host = text_of(d, case, "host")
     if !host.is_empty() {
@@ -477,9 +477,9 @@ fn client_line(d: json.Doc, case: u32, sender: String) -> String {
     cat(List[s("    let c = svc.new("), cfg, s(".with_sender("), sender, s(")).unwrap()")])
 }
 
-fn check_line(what: str, v: String) -> String { cat(List[s("    check."), String.from(what), s("(inout f, o, "), lit(v), s(")")]) }
+private fn check_line(what: str, v: String) -> String { cat(List[s("    check."), String.from(what), s("(inout f, o, "), lit(v), s(")")]) }
 
-fn request_lines(g: gen.Gen, inout c: Cases, i: usize, oid: String, case: u32) -> Result[List[String], String] {
+private fn request_lines(g: gen.Gen, inout c: Cases, i: usize, oid: String, case: u32) -> Result[List[String], String] {
     let d = g.m.doc
     let mt = text_of(d, case, "bodyMediaType")
     let mut lines: List[String] = List.new()
@@ -523,27 +523,27 @@ fn request_lines(g: gen.Gen, inout c: Cases, i: usize, oid: String, case: u32) -
     Ok(lines)
 }
 
-fn struct_or_value(g: gen.Gen, inout c: Cases, sid: String, node: Option[u32]) -> Result[String, String] {
+private fn struct_or_value(g: gen.Gen, inout c: Cases, sid: String, node: Option[u32]) -> Result[String, String] {
     match node {
         Some(n) => value(g, inout c, sid, n)
         None => struct_value(g, inout c, sid, None)
     }
 }
 
-pub fn print_line(x: String) -> String { cat(List[s("print("), lit(x), s(")")]) }
+fn print_line(x: String) -> String { cat(List[s("print("), lit(x), s(")")]) }
 
-fn prefixed(a: str, b: String) -> String {
+private fn prefixed(a: str, b: String) -> String {
     let mut out = String.from(a)
     out.append(b)
     out
 }
 
 // `print("FAIL <id>: {t}")`, interpolated
-fn fail_line(indent: str, id: String) -> String {
+private fn fail_line(indent: str, id: String) -> String {
     cat(List[String.from(indent), s("print(\"FAIL "), braces(id), s(": {{t}}\")")])
 }
 
-fn response_lines(g: gen.Gen, inout c: Cases, i: usize, oid: String, case: u32, error: Option[String]) -> Result[List[String], String] {
+private fn response_lines(g: gen.Gen, inout c: Cases, i: usize, oid: String, case: u32, error: Option[String]) -> Result[List[String], String] {
     let d = g.m.doc
     let id = text_of(d, case, "id")
     let mut hs: List[String] = List.new()
@@ -620,7 +620,7 @@ fn response_lines(g: gen.Gen, inout c: Cases, i: usize, oid: String, case: u32, 
     Ok(lines)
 }
 
-fn add(g: gen.Gen, inout c: Cases, request: bool, oid: String, case: u32, error: Option[String]) {
+private fn add(g: gen.Gen, inout c: Cases, request: bool, oid: String, case: u32, error: Option[String]) {
     let id = text_of(g.m.doc, case, "id")
     let i = c.calls.len()
     let fns = c.fns.len()
@@ -659,7 +659,7 @@ fn add(g: gen.Gen, inout c: Cases, request: bool, oid: String, case: u32, error:
 }
 
 // the client cases of `protocol` in trait `id` of `traits`
-fn cases_of(g: gen.Gen, traits: List[model.Trait], id: str, protocol: String) -> List[u32] {
+private fn cases_of(g: gen.Gen, traits: List[model.Trait], id: str, protocol: String) -> List[u32] {
     let d = g.m.doc
     let mut out: List[u32] = List.new()
     match model.trait_of(traits, id) {
@@ -676,7 +676,7 @@ fn cases_of(g: gen.Gen, traits: List[model.Trait], id: str, protocol: String) ->
 }
 
 // the ids in the `errors` of shape `sid`
-pub fn errors_of(g: gen.Gen, sid: String) -> List[String] {
+fn errors_of(g: gen.Gen, sid: String) -> List[String] {
     let d = g.m.doc
     let mut out: List[String] = List.new()
     match model.shape_s(g.m, sid) {
@@ -693,7 +693,7 @@ pub fn errors_of(g: gen.Gen, sid: String) -> List[String] {
     out
 }
 
-pub fn traits_of(g: gen.Gen, sid: String) -> List[model.Trait] {
+fn traits_of(g: gen.Gen, sid: String) -> List[model.Trait] {
     match model.shape_s(g.m, sid) {
         Some(sh) => sh.traits.copy()
         None => List.new()
@@ -702,7 +702,7 @@ pub fn traits_of(g: gen.Gen, sid: String) -> List[model.Trait] {
 
 /// The test program for module `name`, whose generator is `g`, and the protocol trait
 /// `protocol` (`aws.protocols#restJson1`, ...) its cases name.
-pub fn program(g: gen.Gen, name: String, protocol: String) -> Suite {
+fn program(g: gen.Gen, name: String, protocol: String) -> Suite {
     let mut c = Cases(List.new(), List.new(), List.new(), 0, 0)
     // error shape -> the first operation that raises it
     let mut raised: Map[String, String] = Map.new()

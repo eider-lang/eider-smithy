@@ -27,9 +27,9 @@ import smithy.model
 /// `server`: the module is a server's (`with_errors` sets it). `checked`: the awsJson operations
 /// whose output goes through a `check_<operation>(c, input, out)` before it is returned; the
 /// layer that names them writes those functions (aws.ei: SQS's message checksums).
-pub type Options = { proto: String, invoke: String, aws_traits: bool, bucket_in_host: bool, server: bool, checked: List[String], sdk_id: String }
+type Options = { proto: String, invoke: String, aws_traits: bool, bucket_in_host: bool, server: bool, checked: List[String], sdk_id: String }
 
-pub type Gen = {
+type Gen = {
     m: model.Model,
     svc_id: String,
     opts: Options,
@@ -44,30 +44,30 @@ pub type Gen = {
     outs: Map[String, bool],
 }
 
-pub const PLAIN: i32 = 0
-pub const COLL: i32 = 1
-pub const OPT: i32 = 2
-pub const BOX: i32 = 3
+const PLAIN: i32 = 0
+const COLL: i32 = 1
+const OPT: i32 = 2
+const BOX: i32 = 3
 
 // ------------------------------------------------------------------ text helpers
 
-fn s(x: str) -> String { String.from(x) }
-fn is(a: String, b: str) -> bool { a == String.from(b) }
-fn txt(b: List[u8]) -> String { String.from_bytes(b).unwrap_or(String.from("")) }
+private fn s(x: str) -> String { String.from(x) }
+private fn is(a: String, b: str) -> bool { a == String.from(b) }
+private fn txt(b: List[u8]) -> String { String.from_bytes(b).unwrap_or(String.from("")) }
 
-fn w(inout o: String, x: str) {
+private fn w(inout o: String, x: str) {
     o.push_str(x)
     o.push_byte(10)
 }
 
-fn ws(inout o: String, x: String) {
+private fn ws(inout o: String, x: String) {
     o.append(x)
     o.push_byte(10)
 }
 
-fn blank(inout o: String) { o.push_byte(10) }
+private fn blank(inout o: String) { o.push_byte(10) }
 
-pub fn pad(n: i32) -> String {
+fn pad(n: i32) -> String {
     let mut p = String.from("")
     let mut i = 0
     while i < n {
@@ -77,14 +77,14 @@ pub fn pad(n: i32) -> String {
     p
 }
 
-pub fn commas(xs: List[String]) -> String { join(xs, ", ") }
-pub fn bars(xs: List[String]) -> String { join(xs, " | ") }
-fn jd_n(g: Gen, sid: String) -> String { jd_value(g, "n", sid) }
-fn xd_n(g: Gen, sid: String) -> String { xd_value(g, "n", sid) }
-pub fn list_target(g: Gen, sid: String) -> String { part(g, sid, "member").target }
-pub fn map_target(g: Gen, sid: String) -> String { part(g, sid, "value").target }
+fn commas(xs: List[String]) -> String { join(xs, ", ") }
+fn bars(xs: List[String]) -> String { join(xs, " | ") }
+private fn jd_n(g: Gen, sid: String) -> String { jd_value(g, "n", sid) }
+private fn xd_n(g: Gen, sid: String) -> String { xd_value(g, "n", sid) }
+fn list_target(g: Gen, sid: String) -> String { part(g, sid, "member").target }
+fn map_target(g: Gen, sid: String) -> String { part(g, sid, "value").target }
 
-fn join(xs: List[String], sep: str) -> String {
+private fn join(xs: List[String], sep: str) -> String {
     let mut out = String.from("")
     for i in 0..xs.len() {
         if i > 0 { out.push_str(sep) }
@@ -94,7 +94,7 @@ fn join(xs: List[String], sep: str) -> String {
 }
 
 /// codegen.py's ei_str: an Eider string literal (braces doubled).
-pub fn ei_str(x: String) -> String {
+fn ei_str(x: String) -> String {
     let b = x.bytes()
     let mut out: List[u8] = List.new()
     out.push(34)
@@ -122,14 +122,14 @@ pub fn ei_str(x: String) -> String {
     txt(out)
 }
 
-fn ei_lit(x: str) -> String { ei_str(String.from(x)) }
+private fn ei_lit(x: str) -> String { ei_str(String.from(x)) }
 
-fn is_upper(c: u8) -> bool { c >= 65 && c <= 90 }
-fn is_lower(c: u8) -> bool { c >= 97 && c <= 122 }
-fn is_digit(c: u8) -> bool { c >= 48 && c <= 57 }
-fn is_alnum(c: u8) -> bool { is_upper(c) || is_lower(c) || is_digit(c) }
+private fn is_upper(c: u8) -> bool { c >= 65 && c <= 90 }
+private fn is_lower(c: u8) -> bool { c >= 97 && c <= 122 }
+private fn is_digit(c: u8) -> bool { c >= 48 && c <= 57 }
+private fn is_alnum(c: u8) -> bool { is_upper(c) || is_lower(c) || is_digit(c) }
 
-fn is_keyword(x: String) -> bool {
+private fn is_keyword(x: String) -> bool {
     for k in ["fn", "let", "mut", "if", "else", "match", "for", "in", "while", "return", "break", "continue",
               "true", "false", "type", "pub", "import", "impl", "trait", "const", "as", "uses", "inout", "self",
               "loop", "where", "enum", "struct", "use", "mod", "spawn", "defer", "static", "extern", "export",
@@ -140,7 +140,7 @@ fn is_keyword(x: String) -> bool {
     false
 }
 
-fn is_reserved_type(x: String) -> bool {
+private fn is_reserved_type(x: String) -> bool {
     for k in ["String", "List", "Map", "Option", "Result", "Some", "None", "Ok", "Err", "Client", "Error",
               "Request", "Response", "Doc", "Writer", "Timestamp", "Duration", "Set", "Value", "Header",
               // names the toolchain's prelude takes
@@ -152,7 +152,7 @@ fn is_reserved_type(x: String) -> bool {
 
 /// codegen.py's snake: `([A-Z]+)([A-Z][a-z])` and `([a-z0-9])([A-Z])` split by `_`, other
 /// characters `_`, lower case, `n` before a leading digit, `_` after a keyword.
-pub fn snake(name: String) -> String {
+fn snake(name: String) -> String {
     let t = name.bytes()
     let n = t.len()
     let mut a: List[u8] = List.new()
@@ -206,7 +206,7 @@ pub fn snake(name: String) -> String {
     out
 }
 
-pub fn alnum_only(x: String) -> String {
+fn alnum_only(x: String) -> String {
     let mut out: List[u8] = List.new()
     for c in x.bytes() {
         if is_alnum(c) { out.push(c) }
@@ -215,7 +215,7 @@ pub fn alnum_only(x: String) -> String {
 }
 
 /// The part of a shape id after `#`.
-pub fn local(sid: String) -> String {
+fn local(sid: String) -> String {
     let b = sid.bytes()
     match bytes.find_byte(b, 35, 0) {
         Some(k) => txt(bytes.slice(b, k + 1, b.len()))
@@ -223,10 +223,10 @@ pub fn local(sid: String) -> String {
     }
 }
 
-fn is_prelude(sid: String) -> bool { bytes.starts_with(sid.bytes(), sys.lit("smithy.api#")) }
+private fn is_prelude(sid: String) -> bool { bytes.starts_with(sid.bytes(), sys.lit("smithy.api#")) }
 
 // Python's str.isspace (and so `\s` in a str pattern)
-fn py_space(c: u32) -> bool {
+private fn py_space(c: u32) -> bool {
     if c >= 9 && c <= 13 { return true }
     if c >= 28 && c <= 32 { return c != 33 }
     if c == 133 || c == 160 || c == 5760 || c == 8232 || c == 8233 || c == 8239 || c == 8287 || c == 12288 { return true }
@@ -235,7 +235,7 @@ fn py_space(c: u32) -> bool {
 
 /// codegen.py's doc_line: the documentation's first sentence, tags left out, whitespace
 /// collapsed, at most 200 characters, braces as parentheses. None when there's nothing.
-pub fn doc_line(text: Option[String]) -> Option[String] {
+fn doc_line(text: Option[String]) -> Option[String] {
     let t0 = match text {
         Some(x) => x
         None => return None
@@ -320,7 +320,7 @@ pub fn doc_line(text: Option[String]) -> Option[String] {
     Some(txt(out))
 }
 
-fn hex4(inout out: List[u8], v: u32) {
+private fn hex4(inout out: List[u8], v: u32) {
     let digits = sys.lit("0123456789abcdef")
     out.push(digits[((v >> 12) & 15) as usize])
     out.push(digits[((v >> 8) & 15) as usize])
@@ -328,7 +328,7 @@ fn hex4(inout out: List[u8], v: u32) {
     out.push(digits[(v & 15) as usize])
 }
 
-fn py_quote(inout out: List[u8], b: List[u8]) {
+private fn py_quote(inout out: List[u8], b: List[u8]) {
     out.push(34)
     for c in utf8.decode_all(b) {
         if c == 34 || c == 92 {
@@ -369,7 +369,7 @@ fn py_quote(inout out: List[u8], b: List[u8]) {
 }
 
 /// Node `id` as Python's `json.dumps(v, separators=(",", ":"))` writes it (ASCII only).
-pub fn py_dumps(inout out: List[u8], d: json.Doc, id: u32) {
+fn py_dumps(inout out: List[u8], d: json.Doc, id: u32) {
     let k = json.kind(d, id)
     if k == json.OBJECT {
         out.push(123)
@@ -397,14 +397,14 @@ pub fn py_dumps(inout out: List[u8], d: json.Doc, id: u32) {
 // ------------------------------------------------------------------ nodes and traits
 
 /// The text of a string node.
-pub fn str_node(d: json.Doc, id: u32) -> Option[String] {
+fn str_node(d: json.Doc, id: u32) -> Option[String] {
     match json.as_str(d, id) {
         Some(b) => Some(txt(b))
         None => None
     }
 }
 
-pub fn field_str(d: json.Doc, id: u32, key: str) -> Option[String] {
+fn field_str(d: json.Doc, id: u32, key: str) -> Option[String] {
     match json.field(d, id, key) {
         Some(n) => str_node(d, n)
         None => None
@@ -412,7 +412,7 @@ pub fn field_str(d: json.Doc, id: u32, key: str) -> Option[String] {
 }
 
 /// Python's truth value of a node.
-fn truthy(d: json.Doc, id: u32) -> bool {
+private fn truthy(d: json.Doc, id: u32) -> bool {
     let k = json.kind(d, id)
     if k == json.BOOL { return json.as_bool(d, id).unwrap_or(false) }
     if k == json.NULL { return false }
@@ -427,22 +427,22 @@ fn truthy(d: json.Doc, id: u32) -> bool {
     json.len(d, id) > 0
 }
 
-pub fn trait_str(g: Gen, traits: List[model.Trait], id: str) -> Option[String] {
+fn trait_str(g: Gen, traits: List[model.Trait], id: str) -> Option[String] {
     match model.trait_of(traits, id) {
         Some(v) => str_node(g.m.doc, v)
         None => None
     }
 }
 
-fn has(traits: List[model.Trait], id: str) -> bool { model.has_trait(traits, id) }
+private fn has(traits: List[model.Trait], id: str) -> bool { model.has_trait(traits, id) }
 
-fn trait_name_or(g: Gen, traits: List[model.Trait], id: str, dflt: str) -> String {
+private fn trait_name_or(g: Gen, traits: List[model.Trait], id: str, dflt: str) -> String {
     trait_str(g, traits, id).unwrap_or(String.from(dflt))
 }
 
 // ------------------------------------------------------------------ shapes
 
-fn prelude_kind(l: String) -> String {
+private fn prelude_kind(l: String) -> String {
     let b = l.bytes()
     let mut x = l.copy()
     if bytes.starts_with(b, sys.lit("Primitive")) { x = txt(bytes.slice(b, 9, b.len())) }
@@ -463,10 +463,10 @@ fn prelude_kind(l: String) -> String {
     s("")
 }
 
-fn index_of(g: Gen, sid: String) -> Option[usize] { g.m.index.get(sid) }
+private fn index_of(g: Gen, sid: String) -> Option[usize] { g.m.index.get(sid) }
 
 /// The kind of shape `sid` (the prelude's by its name, as codegen.py's PRELUDE).
-pub fn kind(g: Gen, sid: String) -> String {
+fn kind(g: Gen, sid: String) -> String {
     if is_prelude(sid.copy()) { return prelude_kind(local(sid)) }
     match index_of(g, sid) {
         Some(k) => g.m.shapes[k].kind.copy()
@@ -476,7 +476,7 @@ pub fn kind(g: Gen, sid: String) -> String {
 
 /// A structure's or union's members (none for a list or map, whose members are `member`,
 /// `key` and `value`, nor for the prelude's shapes).
-pub fn members(g: Gen, sid: String) -> List[model.Member] {
+fn members(g: Gen, sid: String) -> List[model.Member] {
     if is_prelude(sid.copy()) { return List.new() }
     match index_of(g, sid) {
         Some(k) => {
@@ -488,7 +488,7 @@ pub fn members(g: Gen, sid: String) -> List[model.Member] {
     }
 }
 
-pub fn shape_traits(g: Gen, sid: String) -> List[model.Trait] {
+fn shape_traits(g: Gen, sid: String) -> List[model.Trait] {
     if is_prelude(sid.copy()) { return List.new() }
     match index_of(g, sid) {
         Some(k) => g.m.shapes[k].traits.copy()
@@ -497,7 +497,7 @@ pub fn shape_traits(g: Gen, sid: String) -> List[model.Trait] {
 }
 
 /// A list's `member`, a map's `key` or `value`.
-pub fn part(g: Gen, sid: String, name: str) -> model.Member {
+fn part(g: Gen, sid: String, name: str) -> model.Member {
     match index_of(g, sid.copy()) {
         Some(k) => {
             for x in g.m.shapes[k].members {
@@ -509,7 +509,7 @@ pub fn part(g: Gen, sid: String, name: str) -> model.Member {
     model.Member(String.from(name), String.from("smithy.api#Unit"), List.new())
 }
 
-pub fn shape_prop(g: Gen, sid: String, key: str) -> Option[u32] {
+fn shape_prop(g: Gen, sid: String, key: str) -> Option[u32] {
     match index_of(g, sid) {
         Some(k) => {
             for p in g.m.shapes[k].props {
@@ -522,7 +522,7 @@ pub fn shape_prop(g: Gen, sid: String, key: str) -> Option[u32] {
 }
 
 /// The target of an operation's `input` or `output`; empty for none or `smithy.api#Unit`.
-pub fn io_target(g: Gen, oid: String, key: str) -> String {
+fn io_target(g: Gen, oid: String, key: str) -> String {
     match shape_prop(g, oid, key) {
         Some(n) => {
             let t = field_str(g.m.doc, n, "target").unwrap_or(String.from(""))
@@ -532,7 +532,7 @@ pub fn io_target(g: Gen, oid: String, key: str) -> String {
     }
 }
 
-pub fn targets(g: Gen, node: u32) -> List[String] {
+fn targets(g: Gen, node: u32) -> List[String] {
     let mut out: List[String] = List.new()
     let d = g.m.doc
     if json.kind(d, node) == json.ARRAY {
@@ -551,22 +551,22 @@ pub fn targets(g: Gen, node: u32) -> List[String] {
     out
 }
 
-fn is_strish(k: String) -> bool { is(k.copy(), "string") || is(k.copy(), "enum") || is(k.copy(), "bigInteger") || is(k.copy(), "bigDecimal") || is(k, "document") }
-fn is_int(k: String) -> bool { is(k.copy(), "byte") || is(k.copy(), "short") || is(k.copy(), "integer") || is(k, "intEnum") }
-fn is_float(k: String) -> bool { is(k.copy(), "float") || is(k, "double") }
-fn is_aggr(k: String) -> bool { is(k.copy(), "structure") || is(k, "union") }
-fn is_collk(k: String) -> bool { is(k.copy(), "list") || is(k, "map") }
-fn is_str_enum(k: String) -> bool { is(k.copy(), "string") || is(k, "enum") }
+private fn is_strish(k: String) -> bool { is(k.copy(), "string") || is(k.copy(), "enum") || is(k.copy(), "bigInteger") || is(k.copy(), "bigDecimal") || is(k, "document") }
+private fn is_int(k: String) -> bool { is(k.copy(), "byte") || is(k.copy(), "short") || is(k.copy(), "integer") || is(k, "intEnum") }
+private fn is_float(k: String) -> bool { is(k.copy(), "float") || is(k, "double") }
+private fn is_aggr(k: String) -> bool { is(k.copy(), "structure") || is(k, "union") }
+private fn is_collk(k: String) -> bool { is(k.copy(), "list") || is(k, "map") }
+private fn is_str_enum(k: String) -> bool { is(k.copy(), "string") || is(k, "enum") }
 
 // ------------------------------------------------------------------ the service
 
-fn add_op(inout ops: List[String], inout seen: Map[String, bool], oid: String) {
+private fn add_op(inout ops: List[String], inout seen: Map[String, bool], oid: String) {
     if seen.contains(oid.copy()) { return }
     seen.insert(oid.copy(), true)
     ops.push(oid)
 }
 
-fn add_res(g: Gen, inout ops: List[String], inout seen: Map[String, bool], rid: String) {
+private fn add_res(g: Gen, inout ops: List[String], inout seen: Map[String, bool], rid: String) {
     for k in ["create", "put", "read", "update", "delete", "list"] {
         match shape_prop(g, rid.copy(), k) {
             Some(n) => { for t in targets(g, n) { add_op(inout ops, inout seen, t) } }
@@ -585,7 +585,7 @@ fn add_res(g: Gen, inout ops: List[String], inout seen: Map[String, bool], rid: 
     }
 }
 
-fn is_event_stream(g: Gen, sid: String) -> bool {
+private fn is_event_stream(g: Gen, sid: String) -> bool {
     if sid.is_empty() || is_prelude(sid.copy()) { return false }
     match index_of(g, sid) {
         Some(k) => {
@@ -606,7 +606,7 @@ fn is_event_stream(g: Gen, sid: String) -> bool {
     }
 }
 
-fn collect_ops(g: Gen) -> List[String] {
+private fn collect_ops(g: Gen) -> List[String] {
     let mut ops: List[String] = List.new()
     let mut seen: Map[String, bool] = Map.new()
     match shape_prop(g, g.svc_id.copy(), "operations") {
@@ -639,7 +639,7 @@ fn collect_ops(g: Gen) -> List[String] {
     out
 }
 
-fn visit(g: Gen, sid: String, inout seen: Map[String, bool], inout order: List[String]) {
+private fn visit(g: Gen, sid: String, inout seen: Map[String, bool], inout order: List[String]) {
     if sid.is_empty() || is_prelude(sid.copy()) || seen.contains(sid.copy()) { return }
     seen.insert(sid.copy(), true)
     let k = match index_of(g, sid.copy()) {
@@ -660,7 +660,7 @@ fn visit(g: Gen, sid: String, inout seen: Map[String, bool], inout order: List[S
     }
 }
 
-fn reachable(g: Gen) -> List[String] {
+private fn reachable(g: Gen) -> List[String] {
     let mut seen: Map[String, bool] = Map.new()
     let mut order: List[String] = List.new()
     for oid in g.ops {
@@ -670,7 +670,7 @@ fn reachable(g: Gen) -> List[String] {
     order
 }
 
-pub fn mark(g: Gen, sid: String, inout into: Map[String, bool]) {
+fn mark(g: Gen, sid: String, inout into: Map[String, bool]) {
     if sid.is_empty() || is_prelude(sid.copy()) || into.contains(sid.copy()) { return }
     into.insert(sid.copy(), true)
     let k = match index_of(g, sid.copy()) {
@@ -687,7 +687,7 @@ pub fn mark(g: Gen, sid: String, inout into: Map[String, bool]) {
     }
 }
 
-fn edges(g: Gen, sid: String) -> List[(String, String)] {
+private fn edges(g: Gen, sid: String) -> List[(String, String)] {
     let mut out: List[(String, String)] = List.new()
     match index_of(g, sid) {
         Some(k) => {
@@ -702,14 +702,14 @@ fn edges(g: Gen, sid: String) -> List[(String, String)] {
     out
 }
 
-fn box_key(owner: String, mname: String) -> String {
+private fn box_key(owner: String, mname: String) -> String {
     let mut k = owner.copy()
     k.push_str("$")
     k.append(mname)
     k
 }
 
-fn find_cycles(g: Gen, shapes: List[String]) -> Map[String, bool] {
+private fn find_cycles(g: Gen, shapes: List[String]) -> Map[String, bool] {
     let mut boxed: Map[String, bool] = Map.new()
     let mut cache: Map[String, List[(String, String)]] = Map.new()
     for sid in shapes {
@@ -743,7 +743,7 @@ fn find_cycles(g: Gen, shapes: List[String]) -> Map[String, bool] {
     boxed
 }
 
-fn assign_names(g: Gen, shapes: List[String]) -> Map[String, String] {
+private fn assign_names(g: Gen, shapes: List[String]) -> Map[String, String] {
     let mut names: Map[String, String] = Map.new()
     let mut used: Map[String, bool] = Map.new()
     for sid in shapes {
@@ -759,7 +759,7 @@ fn assign_names(g: Gen, shapes: List[String]) -> Map[String, String] {
 }
 
 /// The model's first service, or None.
-pub fn first_service(m: model.Model) -> Option[String] {
+fn first_service(m: model.Model) -> Option[String] {
     for sh in m.shapes {
         if is(sh.kind.copy(), "service") { return Some(sh.id.copy()) }
     }
@@ -767,7 +767,7 @@ pub fn first_service(m: model.Model) -> Option[String] {
 }
 
 /// The generator for service `svc_id` of the model.
-pub fn new_gen(m: model.Model, svc_id: String, opts: Options) -> Result[Gen, String] {
+fn new_gen(m: model.Model, svc_id: String, opts: Options) -> Result[Gen, String] {
     match m.index.get(svc_id.copy()) {
         Some(k) => {
             if !is(m.shapes[k].kind.copy(), "service") {
@@ -811,7 +811,7 @@ pub fn new_gen(m: model.Model, svc_id: String, opts: Options) -> Result[Gen, Str
 
 /// The generator for a server: `errors` (error structures) get types too, and the
 /// serializers are the ones of what a server writes, the outputs and the errors.
-pub fn with_errors(g0: Gen, errors: List[String]) -> Gen {
+fn with_errors(g0: Gen, errors: List[String]) -> Gen {
     let mut g = g0.copy()
     let mut seen: Map[String, bool] = Map.new()
     let mut order: List[String] = List.new()
@@ -833,18 +833,18 @@ pub fn with_errors(g0: Gen, errors: List[String]) -> Gen {
 }
 
 /// The service's traits.
-pub fn service_traits(g: Gen) -> List[model.Trait] { shape_traits(g, g.svc_id.copy()) }
+fn service_traits(g: Gen) -> List[model.Trait] { shape_traits(g, g.svc_id.copy()) }
 
 // ------------------------------------------------------------------ types
 
-pub fn type_name(g: Gen, sid: String) -> String {
+fn type_name(g: Gen, sid: String) -> String {
     match g.names.get(sid.copy()) {
         Some(n) => n
         None => alnum_only(local(sid))
     }
 }
 
-pub fn ety(g: Gen, sid: String) -> String {
+fn ety(g: Gen, sid: String) -> String {
     let k = kind(g, sid.copy())
     if is(k.copy(), "string") || is(k.copy(), "enum") || is(k.copy(), "bigInteger") || is(k.copy(), "bigDecimal") || is(k.copy(), "document") { return s("String") }
     if is(k.copy(), "boolean") { return s("bool") }
@@ -858,23 +858,23 @@ pub fn ety(g: Gen, sid: String) -> String {
     type_name(g, sid)
 }
 
-fn is_coll(g: Gen, sid: String) -> bool {
+private fn is_coll(g: Gen, sid: String) -> bool {
     let k = kind(g, sid)
     is(k.copy(), "list") || is(k.copy(), "set") || is(k, "map")
 }
 
-fn required(mem: model.Member) -> bool { has(mem.traits.copy(), "smithy.api#required") }
+private fn required(mem: model.Member) -> bool { has(mem.traits.copy(), "smithy.api#required") }
 
-fn awsjson(p: String) -> bool { is(p.copy(), "AwsJson1_0") || is(p, "AwsJson1_1") }
+private fn awsjson(p: String) -> bool { is(p.copy(), "AwsJson1_0") || is(p, "AwsJson1_1") }
 
 /// The protocols whose event streams have no HTTP binding: the whole response is the stream.
-fn rpc_events(p: String) -> bool { awsjson(p.copy()) || is(p, "RpcV2Cbor") }
+private fn rpc_events(p: String) -> bool { awsjson(p.copy()) || is(p, "RpcV2Cbor") }
 
 /// Whether this module's event streams are read as they arrive (the `...Stream` types).
-pub fn live_events(g: Gen) -> bool { rpc_events(g.opts.proto.copy()) && has_events(g) }
+fn live_events(g: Gen) -> bool { rpc_events(g.opts.proto.copy()) && has_events(g) }
 
 /// The member holding the event stream an operation sends, when it has one.
-fn sent_stream(g: Gen, inp: String) -> Option[model.Member] {
+private fn sent_stream(g: Gen, inp: String) -> Option[model.Member] {
     if inp.is_empty() { return None }
     for mem in members(g, inp) {
         if is_stream(g, mem.target.copy()) { return Some(mem.copy()) }
@@ -884,7 +884,7 @@ fn sent_stream(g: Gen, inp: String) -> Option[model.Member] {
 
 /// The payload member of a REST operation's output that can also be read as it arrives (an AWS
 /// client's `open_<operation>`): an event stream's union, or a `@streaming` blob.
-fn open_member(g: Gen, out: String) -> Option[model.Member] {
+private fn open_member(g: Gen, out: String) -> Option[model.Member] {
     let p = g.opts.proto.copy()
     if !g.opts.aws_traits || g.opts.server || out.is_empty() || !(is(p.copy(), "RestJson1") || is(p, "RestXml")) { return None }
     for mem in members(g, out) {
@@ -897,7 +897,7 @@ fn open_member(g: Gen, out: String) -> Option[model.Member] {
 
 /// The `@streaming` blob an AWS client can also send as it is read (`<operation>_from`). S3 signs it in chunks; elsewhere
 /// a signature that covers the payload makes the runtime read it once before, for its hash.
-fn from_member(g: Gen, oid: String, inp: String) -> Option[model.Member] {
+private fn from_member(g: Gen, oid: String, inp: String) -> Option[model.Member] {
     let p = g.opts.proto.copy()
     if !g.opts.aws_traits || g.opts.server || inp.is_empty() || !(is(p.copy(), "RestJson1") || is(p, "RestXml")) { return None }
     for mem in members(g, inp) {
@@ -907,7 +907,7 @@ fn from_member(g: Gen, oid: String, inp: String) -> Option[model.Member] {
 }
 
 /// Whether an operation of the module reads its response, or sends its request, a piece at a time.
-pub fn streams(g: Gen) -> bool {
+fn streams(g: Gen) -> bool {
     if live_events(g) { return true }
     for oid in g.ops {
         if open_member(g, io_target(g, oid.copy(), "output")).is_some() || from_member(g, oid.copy(), io_target(g, oid.copy(), "input")).is_some() { return true }
@@ -917,7 +917,7 @@ pub fn streams(g: Gen) -> bool {
 
 /// `<operation>Stream` (the operation's own name when it ends so), or with a `_` more where a
 /// shape has that name.
-fn stream_name(g: Gen, oname: String) -> String {
+private fn stream_name(g: Gen, oname: String) -> String {
     let mut n = if bytes.ends_with(oname.bytes(), sys.lit("Stream")) { oname.copy() } else { "{oname}Stream" }
     let mut taken = true
     while taken {
@@ -932,7 +932,7 @@ fn stream_name(g: Gen, oname: String) -> String {
 
 /// The union of an operation's output event stream, when the operation is one that is read
 /// as it arrives.
-fn live_union(g: Gen, out: String) -> Option[String] {
+private fn live_union(g: Gen, out: String) -> Option[String] {
     if !rpc_events(g.opts.proto.copy()) { return None }
     for mem in members(g, out) {
         if is_stream(g, mem.target.copy()) { return Some(mem.target.copy()) }
@@ -940,31 +940,31 @@ fn live_union(g: Gen, out: String) -> Option[String] {
     None
 }
 
-fn json_protocol(g: Gen) -> bool {
+private fn json_protocol(g: Gen) -> bool {
     let p = g.opts.proto.copy()
     is(p.copy(), "AwsJson1_0") || is(p.copy(), "AwsJson1_1") || is(p.copy(), "RestJson1") || is(p, "RpcV2Cbor")
 }
 
 /// rpcv2Cbor: the JSON serializers over `cbor.Writer`, and JSON deserializers over the
 /// body turned into JSON (`codec.cbor_to_json`).
-pub fn cbor(g: Gen) -> bool { is(g.opts.proto.copy(), "RpcV2Cbor") }
+fn cbor(g: Gen) -> bool { is(g.opts.proto.copy(), "RpcV2Cbor") }
 
-pub fn writer_type(g: Gen) -> String { if cbor(g) { s("cbor.Writer") } else { s("json.Writer") } }
+fn writer_type(g: Gen) -> String { if cbor(g) { s("cbor.Writer") } else { s("json.Writer") } }
 
-pub fn new_writer(g: Gen) -> String { if cbor(g) { s("cbor.writer()") } else { s("json.writer()") } }
+fn new_writer(g: Gen) -> String { if cbor(g) { s("cbor.writer()") } else { s("json.writer()") } }
 
-fn ec2(g: Gen) -> bool { is(g.opts.proto.copy(), "Ec2Query") }
+private fn ec2(g: Gen) -> bool { is(g.opts.proto.copy(), "Ec2Query") }
 
 /// An event stream's union (a client's): the member holding it is the `List` of the events.
-pub fn is_stream(g: Gen, sid: String) -> bool {
+fn is_stream(g: Gen, sid: String) -> bool {
     !g.opts.server && is(kind(g, sid.copy()), "union") && has(shape_traits(g, sid), "smithy.api#streaming")
 }
 
 /// A `@sparse` list or map of a JSON protocol holds nulls: its items are `Option`.
-pub fn sparse(g: Gen, sid: String) -> bool { json_protocol(g) && has(shape_traits(g, sid), "smithy.api#sparse") }
+fn sparse(g: Gen, sid: String) -> bool { json_protocol(g) && has(shape_traits(g, sid), "smithy.api#sparse") }
 
 /// The type of an item (or value) of collection `sid`, whose shape is `target`.
-pub fn item_type(g: Gen, sid: String, target: String) -> String {
+fn item_type(g: Gen, sid: String, target: String) -> String {
     let t = ety(g, target)
     if sparse(g, sid) { return "Option[{t}]" }
     t
@@ -972,7 +972,7 @@ pub fn item_type(g: Gen, sid: String, target: String) -> String {
 
 /// The member's `@default`, when the generated types fill it in. A server always does; a
 /// client leaves `@clientOptional` members and the members of an `@input` structure unset.
-pub fn default_of(g: Gen, owner: String, mem: model.Member) -> Option[u32] {
+fn default_of(g: Gen, owner: String, mem: model.Member) -> Option[u32] {
     let n = match model.trait_of(mem.traits.copy(), "smithy.api#default") {
         Some(v) => v
         None => return None
@@ -986,7 +986,7 @@ pub fn default_of(g: Gen, owner: String, mem: model.Member) -> Option[u32] {
 }
 
 /// The expression for the value `n` of shape `sid`, as `@default` writes it.
-pub fn default_expr(g: Gen, sid: String, n: u32) -> String {
+fn default_expr(g: Gen, sid: String, n: u32) -> String {
     let d = g.m.doc
     let k = kind(g, sid.copy())
     let text = match str_node(d, n) {
@@ -1024,16 +1024,16 @@ pub fn default_expr(g: Gen, sid: String, n: u32) -> String {
 }
 
 /// What a member that isn't `Option` holds when nothing sets it.
-pub fn absent_value(g: Gen, owner: String, mem: model.Member) -> String {
+fn absent_value(g: Gen, owner: String, mem: model.Member) -> String {
     match default_of(g, owner, mem.copy()) {
         Some(n) => default_expr(g, mem.target.copy(), n)
         None => zero(g, mem.target.copy())
     }
 }
 
-pub fn is_boxed(g: Gen, owner: String, mname: String) -> bool { g.boxed.contains(box_key(owner, mname)) }
+fn is_boxed(g: Gen, owner: String, mname: String) -> bool { g.boxed.contains(box_key(owner, mname)) }
 
-pub fn field_mode(g: Gen, owner: String, mem: model.Member) -> i32 {
+fn field_mode(g: Gen, owner: String, mem: model.Member) -> i32 {
     if is_boxed(g, owner, mem.name.copy()) { return BOX }
     if is_stream(g, mem.target.copy()) { return COLL }
     let coll = is_coll(g, mem.target.copy())
@@ -1043,7 +1043,7 @@ pub fn field_mode(g: Gen, owner: String, mem: model.Member) -> i32 {
     OPT
 }
 
-fn field_type(g: Gen, owner: String, mem: model.Member) -> String {
+private fn field_type(g: Gen, owner: String, mem: model.Member) -> String {
     let mode = field_mode(g, owner, mem.copy())
     let mut t = ety(g, mem.target.copy())
     if is_stream(g, mem.target.copy()) { t = "List[{t}]" }
@@ -1052,7 +1052,7 @@ fn field_type(g: Gen, owner: String, mem: model.Member) -> String {
     "Option[{t}]"
 }
 
-pub fn zero(g: Gen, sid: String) -> String {
+fn zero(g: Gen, sid: String) -> String {
     let k = kind(g, sid.copy())
     if is_strish(k.copy()) { return s("String.from(\"\")") }
     if is(k.copy(), "boolean") { return s("false") }
@@ -1066,7 +1066,7 @@ pub fn zero(g: Gen, sid: String) -> String {
     "{type_name(g, sid)}_Unknown(String.from(\"\"))"
 }
 
-fn zero_field(g: Gen, owner: String, mem: model.Member) -> String {
+private fn zero_field(g: Gen, owner: String, mem: model.Member) -> String {
     let mode = field_mode(g, owner, mem.copy())
     if mode == OPT { return s("None") }
     if mode == BOX || is_stream(g, mem.target.copy()) { return s("List.new()") }
@@ -1074,14 +1074,14 @@ fn zero_field(g: Gen, owner: String, mem: model.Member) -> String {
 }
 
 /// A union member with no value: an empty structure (or `smithy.api#Unit`), not boxed.
-pub fn unit_variant(g: Gen, owner: String, mem: model.Member) -> bool {
+fn unit_variant(g: Gen, owner: String, mem: model.Member) -> bool {
     let t = mem.target.copy()
     if is_boxed(g, owner, mem.name.copy()) { return false }
     if is(t.copy(), "smithy.api#Unit") { return true }
     is(kind(g, t.copy()), "structure") && members(g, t).len() == 0
 }
 
-pub fn ts_format(g: Gen, mtraits: List[model.Trait], sid: String, dflt: str) -> String {
+fn ts_format(g: Gen, mtraits: List[model.Trait], sid: String, dflt: str) -> String {
     if cbor(g) { return s("codec.EPOCH_SECONDS") }
     let f = match trait_str(g, mtraits, "smithy.api#timestampFormat") {
         Some(x) => x
@@ -1095,14 +1095,14 @@ pub fn ts_format(g: Gen, mtraits: List[model.Trait], sid: String, dflt: str) -> 
     s("codec.DATE_TIME")
 }
 
-pub fn emit_doc(inout o: String, d: Option[String]) {
+fn emit_doc(inout o: String, d: Option[String]) {
     match d {
         Some(x) => ws(inout o, "/// {x}")
         None => {}
     }
 }
 
-pub fn emit_types(g: Gen, inout o: String) {
+fn emit_types(g: Gen, inout o: String) {
     for sid in g.shapes {
         let k = kind(g, sid.copy())
         if !is_aggr(k.copy()) { continue }
@@ -1114,7 +1114,7 @@ pub fn emit_types(g: Gen, inout o: String) {
                 fields.push("{snake(mem.name.copy())}: {field_type(g, sid.copy(), mem.copy())}")
             }
             if fields.len() == 0 { fields.push(s("unused_: bool")) }
-            ws(inout o, "pub type {name} = {{ {commas(fields)} }}")
+            ws(inout o, "type {name} = {{ {commas(fields)} }}")
         } else {
             let mut vs: List[String] = List.new()
             for mem in members(g, sid.copy()) {
@@ -1127,13 +1127,13 @@ pub fn emit_types(g: Gen, inout o: String) {
                 vs.push("{name}_{mem.name}(v: {t})")
             }
             vs.push("{name}_Unknown(name: String)")
-            ws(inout o, "pub type {name} = | {bars(vs)}")
+            ws(inout o, "type {name} = | {bars(vs)}")
         }
         blank(inout o)
     }
 }
 
-pub fn emit_ctors(g: Gen, inout o: String) {
+fn emit_ctors(g: Gen, inout o: String) {
     for sid in g.shapes {
         if !is(kind(g, sid.copy()), "structure") { continue }
         let name = type_name(g, sid.copy())
@@ -1163,28 +1163,28 @@ pub fn emit_ctors(g: Gen, inout o: String) {
         if args.len() == 0 { args.push(s("false")) }
         if zargs.len() == 0 { zargs.push(s("false")) }
         ws(inout o, "/// A {name} with its required members, the others unset.")
-        ws(inout o, "pub fn new_{snake(name.copy())}({commas(params)}) -> {name} {{ {name}({commas(args)}) }}")
+        ws(inout o, "fn new_{snake(name.copy())}({commas(params)}) -> {name} {{ {name}({commas(args)}) }}")
         blank(inout o)
-        ws(inout o, "fn zero_{name}() -> {name} {{ {name}({commas(zargs)}) }}")
+        ws(inout o, "private fn zero_{name}() -> {name} {{ {name}({commas(zargs)}) }}")
         blank(inout o)
     }
 }
 
 // ------------------------------------------------------------------ JSON
 
-pub fn json_name(g: Gen, mem: model.Member) -> String {
+fn json_name(g: Gen, mem: model.Member) -> String {
     if is(g.opts.proto.copy(), "RestJson1") {
         return trait_str(g, mem.traits.copy(), "smithy.api#jsonName").unwrap_or(mem.name.copy())
     }
     mem.name.copy()
 }
 
-pub fn coll_fn(sid: String) -> String {
+fn coll_fn(sid: String) -> String {
     if is_prelude(sid.copy()) { return local(sid) }
     "C{alnum_only(local(sid))}"
 }
 
-fn js_value(g: Gen, inout o: String, expr: String, sid: String, mtraits: List[model.Trait], ind: i32) {
+private fn js_value(g: Gen, inout o: String, expr: String, sid: String, mtraits: List[model.Trait], ind: i32) {
     let k = kind(g, sid.copy())
     let p = pad(ind)
     if is_str_enum(k.copy()) {
@@ -1211,7 +1211,7 @@ fn js_value(g: Gen, inout o: String, expr: String, sid: String, mtraits: List[mo
     }
 }
 
-fn jd_value(g: Gen, n: str, sid: String) -> String {
+private fn jd_value(g: Gen, n: str, sid: String) -> String {
     let k = kind(g, sid.copy())
     if is_str_enum(k.copy()) || is(k.copy(), "bigInteger") || is(k.copy(), "bigDecimal") { return "codec.j_string(d, {n})" }
     if is(k.copy(), "document") { return "codec.j_raw(d, {n})" }
@@ -1227,7 +1227,7 @@ fn jd_value(g: Gen, n: str, sid: String) -> String {
 
 /// The structures that are an operation's input (a client's) or its output (a server's): only
 /// their HTTP-bound members stay out of the body; elsewhere the binding traits mean nothing.
-fn top_level(g: Gen) -> Map[String, bool] {
+private fn top_level(g: Gen) -> Map[String, bool] {
     let mut out: Map[String, bool] = Map.new()
     let key = if g.opts.server { "output" } else { "input" }
     for oid in g.ops { out.insert(io_target(g, oid.copy(), key), true) }
@@ -1240,13 +1240,13 @@ fn top_level(g: Gen) -> Map[String, bool] {
 }
 
 /// Whether member `mem` of `sid` is left out of the serialized body.
-fn out_of_body(g: Gen, top: Map[String, bool], sid: String, mem: model.Member) -> bool {
+private fn out_of_body(g: Gen, top: Map[String, bool], sid: String, mem: model.Member) -> bool {
     if !top.contains(sid) { return false }
     if g.opts.server { return rest_bound_out(g, mem) }
     rest_bound(g, mem)
 }
 
-pub fn emit_json(g: Gen, inout o: String) {
+fn emit_json(g: Gen, inout o: String) {
     let top = top_level(g)
     let jw = writer_type(g)
     let array = if cbor(g) { "    w.begin_array_open()" } else { "    w.begin_array()" }
@@ -1258,7 +1258,7 @@ pub fn emit_json(g: Gen, inout o: String) {
         if is(k.copy(), "structure") {
             let name = type_name(g, sid.copy())
             if ser {
-                ws(inout o, "fn js_{name}(inout w: {jw}, v: {name}) {{")
+                ws(inout o, "private fn js_{name}(inout w: {jw}, v: {name}) {{")
                 w(inout o, "    w.begin_object()")
                 for mem in members(g, sid.copy()) {
                     if out_of_body(g, top, sid.copy(), mem.copy()) { continue }
@@ -1293,7 +1293,7 @@ pub fn emit_json(g: Gen, inout o: String) {
                 blank(inout o)
             }
             if de {
-                ws(inout o, "fn jd_{name}(d: json.Doc, id: u32) -> {name} {{")
+                ws(inout o, "private fn jd_{name}(d: json.Doc, id: u32) -> {name} {{")
                 let mut args: List[String] = List.new()
                 for mem in members(g, sid.copy()) {
                     let key = ei_str(json_name(g, mem.copy()))
@@ -1316,7 +1316,7 @@ pub fn emit_json(g: Gen, inout o: String) {
         } else if is(k.copy(), "union") {
             let name = type_name(g, sid.copy())
             if ser {
-                ws(inout o, "fn js_{name}(inout w: {jw}, v: {name}) {{")
+                ws(inout o, "private fn js_{name}(inout w: {jw}, v: {name}) {{")
                 w(inout o, "    w.begin_object()")
                 w(inout o, r#"    match v {"#)
                 for mem in members(g, sid.copy()) {
@@ -1347,7 +1347,7 @@ pub fn emit_json(g: Gen, inout o: String) {
                 blank(inout o)
             }
             if de {
-                ws(inout o, "fn jd_{name}(d: json.Doc, id: u32) -> {name} {{")
+                ws(inout o, "private fn jd_{name}(d: json.Doc, id: u32) -> {name} {{")
                 for mem in members(g, sid.copy()) {
                     let key = ei_str(json_name(g, mem.copy()))
                     ws(inout o, "    match codec.member(d, id, {key}) {{")
@@ -1377,7 +1377,7 @@ pub fn emit_json(g: Gen, inout o: String) {
             let et = item_type(g, sid.copy(), mem.target.copy())
             let holes = sparse(g, sid.copy())
             if ser {
-                ws(inout o, "fn js_{fname}(inout w: {jw}, v: List[{et}]) {{")
+                ws(inout o, "private fn js_{fname}(inout w: {jw}, v: List[{et}]) {{")
                 w(inout o, array)
                 w(inout o, r#"    for x in v {"#)
                 if holes {
@@ -1396,7 +1396,7 @@ pub fn emit_json(g: Gen, inout o: String) {
                 blank(inout o)
             }
             if de {
-                ws(inout o, "fn jd_{fname}(d: json.Doc, id: u32) -> List[{et}] {{")
+                ws(inout o, "private fn jd_{fname}(d: json.Doc, id: u32) -> List[{et}] {{")
                 ws(inout o, "    let mut out: List[{et}] = List.new()")
                 w(inout o, r#"    for i in 0..json.len(d, id) {"#)
                 w(inout o, "        let n = json.at(d, id, i).unwrap()")
@@ -1416,7 +1416,7 @@ pub fn emit_json(g: Gen, inout o: String) {
             let vt = item_type(g, sid.copy(), val.target.copy())
             let holes = sparse(g, sid.copy())
             if ser {
-                ws(inout o, "fn js_{fname}(inout w: {jw}, v: Map[String, {vt}]) {{")
+                ws(inout o, "private fn js_{fname}(inout w: {jw}, v: Map[String, {vt}]) {{")
                 w(inout o, "    w.begin_object()")
                 w(inout o, r#"    for (k, x) in v.entries() {"#)
                 w(inout o, "        w.key(k.bytes())")
@@ -1436,7 +1436,7 @@ pub fn emit_json(g: Gen, inout o: String) {
                 blank(inout o)
             }
             if de {
-                ws(inout o, "fn jd_{fname}(d: json.Doc, id: u32) -> Map[String, {vt}] {{")
+                ws(inout o, "private fn jd_{fname}(d: json.Doc, id: u32) -> Map[String, {vt}] {{")
                 ws(inout o, "    let mut out: Map[String, {vt}] = Map.deterministic()")
                 w(inout o, r#"    for i in 0..json.len(d, id) {"#)
                 w(inout o, "        let n = json.val_at(d, id, i).unwrap()")
@@ -1459,7 +1459,7 @@ pub fn emit_json(g: Gen, inout o: String) {
 }
 
 /// `    Name(` then one argument a line, then `    )`.
-fn emit_args(inout o: String, name: String, args: List[String]) {
+private fn emit_args(inout o: String, name: String, args: List[String]) {
     let mut a = args.copy()
     if a.len() == 0 { a.push(s("false")) }
     ws(inout o, "    {name}(")
@@ -1472,13 +1472,13 @@ fn emit_args(inout o: String, name: String, args: List[String]) {
 
 // ------------------------------------------------------------------ query (awsQuery input)
 
-fn xml_name(g: Gen, mem: model.Member) -> String {
+private fn xml_name(g: Gen, mem: model.Member) -> String {
     trait_str(g, mem.traits.copy(), "smithy.api#xmlName").unwrap_or(mem.name.copy())
 }
 
 /// A member's name in an awsQuery or ec2Query request: ec2Query takes
 /// `aws.protocols#ec2QueryName`, else the XML name with its first letter in upper case.
-fn query_name(g: Gen, mem: model.Member) -> String {
+private fn query_name(g: Gen, mem: model.Member) -> String {
     if !ec2(g) { return xml_name(g, mem) }
     match trait_str(g, mem.traits.copy(), "aws.protocols#ec2QueryName") {
         Some(n) => n
@@ -1490,11 +1490,11 @@ fn query_name(g: Gen, mem: model.Member) -> String {
     }
 }
 
-fn flat_of(mtraits: List[model.Trait]) -> String {
+private fn flat_of(mtraits: List[model.Trait]) -> String {
     if has(mtraits, "smithy.api#xmlFlattened") { s("true") } else { s("false") }
 }
 
-fn qs_value(g: Gen, inout o: String, key: String, expr: String, sid: String, mtraits: List[model.Trait], ind: i32) {
+private fn qs_value(g: Gen, inout o: String, key: String, expr: String, sid: String, mtraits: List[model.Trait], ind: i32) {
     let k = kind(g, sid.copy())
     let p = pad(ind)
     if is_strish(k.copy()) {
@@ -1519,13 +1519,13 @@ fn qs_value(g: Gen, inout o: String, key: String, expr: String, sid: String, mtr
     }
 }
 
-fn emit_query(g: Gen, inout o: String) {
+private fn emit_query(g: Gen, inout o: String) {
     for sid in g.shapes {
         if !g.ins.contains(sid.copy()) { continue }
         let k = kind(g, sid.copy())
         if is(k.copy(), "structure") {
             let name = type_name(g, sid.copy())
-            ws(inout o, "fn qs_{name}(inout f: List[(String, String)], prefix: String, v: {name}) {{")
+            ws(inout o, "private fn qs_{name}(inout f: List[(String, String)], prefix: String, v: {name}) {{")
             for mem in members(g, sid.copy()) {
                 let fld = "v.{snake(mem.name.copy())}"
                 let key = "codec.key(prefix.copy(), {ei_str(query_name(g, mem.copy()))})"
@@ -1553,7 +1553,7 @@ fn emit_query(g: Gen, inout o: String) {
             blank(inout o)
         } else if is(k.copy(), "union") {
             let name = type_name(g, sid.copy())
-            ws(inout o, "fn qs_{name}(inout f: List[(String, String)], prefix: String, v: {name}) {{")
+            ws(inout o, "private fn qs_{name}(inout f: List[(String, String)], prefix: String, v: {name}) {{")
             w(inout o, r#"    match v {"#)
             for mem in members(g, sid.copy()) {
                 let key = "codec.key(prefix.copy(), {ei_str(query_name(g, mem.copy()))})"
@@ -1580,7 +1580,7 @@ fn emit_query(g: Gen, inout o: String) {
             let mem = part(g, sid.copy(), "member")
             let et = ety(g, mem.target.copy())
             let mname = trait_name_or(g, mem.traits.copy(), "smithy.api#xmlName", "member")
-            ws(inout o, "fn qs_{fname}(inout f: List[(String, String)], prefix: String, v: List[{et}], flat: bool) {{")
+            ws(inout o, "private fn qs_{fname}(inout f: List[(String, String)], prefix: String, v: List[{et}], flat: bool) {{")
             if ec2(g) {
                 w(inout o, r#"    let base = prefix.copy()"#)
             } else {
@@ -1600,7 +1600,7 @@ fn emit_query(g: Gen, inout o: String) {
             let vt = ety(g, val.target.copy())
             let kn = trait_name_or(g, part(g, sid.copy(), "key").traits, "smithy.api#xmlName", "key")
             let vn = trait_name_or(g, val.traits.copy(), "smithy.api#xmlName", "value")
-            ws(inout o, "fn qs_{fname}(inout f: List[(String, String)], prefix: String, v: Map[String, {vt}], flat: bool) {{")
+            ws(inout o, "private fn qs_{fname}(inout f: List[(String, String)], prefix: String, v: Map[String, {vt}], flat: bool) {{")
             w(inout o, r#"    let base = if flat { prefix.copy() } else { codec.key(prefix.copy(), "entry") }"#)
             w(inout o, "    let mut i: usize = 1")
             w(inout o, r#"    for (k, x) in codec.by_key(v.entries()) {"#)
@@ -1617,7 +1617,7 @@ fn emit_query(g: Gen, inout o: String) {
 
 // ------------------------------------------------------------------ XML
 
-fn xd_value(g: Gen, n: str, sid: String) -> String {
+private fn xd_value(g: Gen, n: str, sid: String) -> String {
     let k = kind(g, sid.copy())
     if is_strish(k.copy()) { return "codec.x_string(d, {n})" }
     if is(k.copy(), "boolean") { return "codec.x_bool(d, {n})" }
@@ -1629,7 +1629,7 @@ fn xd_value(g: Gen, n: str, sid: String) -> String {
     "xd_{type_name(g, sid)}(d, {n})"
 }
 
-fn xd_member(g: Gen, owner: String, mem: model.Member) -> String {
+private fn xd_member(g: Gen, owner: String, mem: model.Member) -> String {
     let t = mem.target.copy()
     let name = ei_str(xml_name(g, mem.copy()))
     let mode = field_mode(g, owner, mem.copy())
@@ -1650,13 +1650,13 @@ fn xd_member(g: Gen, owner: String, mem: model.Member) -> String {
     "match codec.x_child(d, id, {name}) {{ Some(n) => {val}, None => {absent_value(g, owner, mem)} }}"
 }
 
-fn emit_xml_de(g: Gen, inout o: String) {
+private fn emit_xml_de(g: Gen, inout o: String) {
     for sid in g.shapes {
         if !g.outs.contains(sid.copy()) { continue }
         let k = kind(g, sid.copy())
         if is(k.copy(), "structure") {
             let name = type_name(g, sid.copy())
-            ws(inout o, "fn xd_{name}(d: xml.Doc, id: u32) -> {name} {{")
+            ws(inout o, "private fn xd_{name}(d: xml.Doc, id: u32) -> {name} {{")
             let mut full: List[String] = List.new()
             for mem in members(g, sid.copy()) {
                 if rest_bound_out(g, mem.copy()) {
@@ -1670,7 +1670,7 @@ fn emit_xml_de(g: Gen, inout o: String) {
             blank(inout o)
         } else if is(k.copy(), "union") {
             let name = type_name(g, sid.copy())
-            ws(inout o, "fn xd_{name}(d: xml.Doc, id: u32) -> {name} {{")
+            ws(inout o, "private fn xd_{name}(d: xml.Doc, id: u32) -> {name} {{")
             for mem in members(g, sid.copy()) {
                 let xn = ei_str(xml_name(g, mem.copy()))
                 let t = mem.target.copy()
@@ -1697,7 +1697,7 @@ fn emit_xml_de(g: Gen, inout o: String) {
             let mem = part(g, sid.copy(), "member")
             let et = ety(g, mem.target.copy())
             let mname = ei_str(trait_name_or(g, mem.traits.copy(), "smithy.api#xmlName", "member"))
-            ws(inout o, "fn xd_{fname}(d: xml.Doc, id: u32, name: str, flat: bool) -> List[{et}] {{")
+            ws(inout o, "private fn xd_{fname}(d: xml.Doc, id: u32, name: str, flat: bool) -> List[{et}] {{")
             ws(inout o, "    let mut out: List[{et}] = List.new()")
             w(inout o, r#"    let items = if flat { codec.x_children(d, id, name) } else {"#)
             w(inout o, r#"        match codec.x_child(d, id, name) {"#)
@@ -1728,7 +1728,7 @@ fn emit_xml_de(g: Gen, inout o: String) {
             let vt = ety(g, val.target.copy())
             let kn = ei_str(trait_name_or(g, part(g, sid.copy(), "key").traits, "smithy.api#xmlName", "key"))
             let vn = ei_str(trait_name_or(g, val.traits.copy(), "smithy.api#xmlName", "value"))
-            ws(inout o, "fn xd_{fname}(d: xml.Doc, id: u32, name: str, flat: bool) -> Map[String, {vt}] {{")
+            ws(inout o, "private fn xd_{fname}(d: xml.Doc, id: u32, name: str, flat: bool) -> Map[String, {vt}] {{")
             ws(inout o, "    let mut out: Map[String, {vt}] = Map.deterministic()")
             w(inout o, r#"    let entries = if flat { codec.x_children(d, id, name) } else {"#)
             w(inout o, r#"        match codec.x_child(d, id, name) {"#)
@@ -1754,7 +1754,7 @@ fn emit_xml_de(g: Gen, inout o: String) {
 }
 
 /// (attribute, uri) for a `@xmlNamespace` in `traits`, else None.
-fn ns_of(g: Gen, traits: List[model.Trait]) -> Option[(String, String)] {
+private fn ns_of(g: Gen, traits: List[model.Trait]) -> Option[(String, String)] {
     let d = g.m.doc
     let ns = match model.trait_of(traits, "smithy.api#xmlNamespace") {
         Some(v) => v
@@ -1776,14 +1776,14 @@ fn ns_of(g: Gen, traits: List[model.Trait]) -> Option[(String, String)] {
 }
 
 /// The service's `@xmlNamespace` uri as an `xmlns` attribute, when it has a non-empty one.
-fn svc_ns(g: Gen) -> Option[(String, String)] {
+private fn svc_ns(g: Gen) -> Option[(String, String)] {
     match g.xmlns {
         Some(u) => if u.is_empty() { None } else { Some((s("xmlns"), u.copy())) }
         None => None
     }
 }
 
-fn xs_value(g: Gen, inout o: String, name_expr: String, expr: String, sid: String, mtraits: List[model.Trait], ind: i32) {
+private fn xs_value(g: Gen, inout o: String, name_expr: String, expr: String, sid: String, mtraits: List[model.Trait], ind: i32) {
     let k = kind(g, sid.copy())
     let p = pad(ind)
     let ns = ns_of(g, mtraits.copy())
@@ -1834,21 +1834,21 @@ fn xs_value(g: Gen, inout o: String, name_expr: String, expr: String, sid: Strin
     }
 }
 
-fn xs_open(inout o: String) {
+private fn xs_open(inout o: String) {
     w(inout o, r#"    if !flat {"#)
     w(inout o, r#"        xml.start(inout xw, sys.lit(name))"#)
     w(inout o, r#"        if nsk != "" { xml.attr_put(inout xw, sys.lit(nsk), sys.lit(nsv)) }"#)
     w(inout o, r#"    }"#)
 }
 
-fn emit_xml_ser(g: Gen, inout o: String) {
+private fn emit_xml_ser(g: Gen, inout o: String) {
     let top = top_level(g)
     for sid in g.shapes {
         if !g.ins.contains(sid.copy()) { continue }
         let k = kind(g, sid.copy())
         if is(k.copy(), "structure") {
             let name = type_name(g, sid.copy())
-            ws(inout o, "fn xs_{name}(inout xw: xml.Writer, v: {name}) {{")
+            ws(inout o, "private fn xs_{name}(inout xw: xml.Writer, v: {name}) {{")
             for mem in members(g, sid.copy()) {
                 if !has(mem.traits.copy(), "smithy.api#xmlAttribute") { continue }
                 let fld = "v.{snake(mem.name.copy())}"
@@ -1890,7 +1890,7 @@ fn emit_xml_ser(g: Gen, inout o: String) {
             blank(inout o)
         } else if is(k.copy(), "union") {
             let name = type_name(g, sid.copy())
-            ws(inout o, "fn xs_{name}(inout xw: xml.Writer, v: {name}) {{")
+            ws(inout o, "private fn xs_{name}(inout xw: xml.Writer, v: {name}) {{")
             w(inout o, r#"    match v {"#)
             for mem in members(g, sid.copy()) {
                 let nm = ei_str(xml_name(g, mem.copy()))
@@ -1920,7 +1920,7 @@ fn emit_xml_ser(g: Gen, inout o: String) {
             let mem = part(g, sid.copy(), "member")
             let et = ety(g, mem.target.copy())
             let mname = trait_name_or(g, mem.traits.copy(), "smithy.api#xmlName", "member")
-            ws(inout o, "fn xs_{fname}(inout xw: xml.Writer, name: str, v: List[{et}], flat: bool, nsk: str, nsv: str) {{")
+            ws(inout o, "private fn xs_{fname}(inout xw: xml.Writer, name: str, v: List[{et}], flat: bool, nsk: str, nsv: str) {{")
             xs_open(inout o)
             w(inout o, r#"    for y in v {"#)
             w(inout o, r#"        if flat {"#)
@@ -1938,7 +1938,7 @@ fn emit_xml_ser(g: Gen, inout o: String) {
             let vt = ety(g, val.target.copy())
             let kn = ei_str(trait_name_or(g, part(g, sid.copy(), "key").traits, "smithy.api#xmlName", "key"))
             let vn = ei_str(trait_name_or(g, val.traits.copy(), "smithy.api#xmlName", "value"))
-            ws(inout o, "fn xs_{fname}(inout xw: xml.Writer, name: str, v: Map[String, {vt}], flat: bool, nsk: str, nsv: str) {{")
+            ws(inout o, "private fn xs_{fname}(inout xw: xml.Writer, name: str, v: Map[String, {vt}], flat: bool, nsk: str, nsv: str) {{")
             xs_open(inout o)
             w(inout o, r#"    for (k, y) in codec.by_key(v.entries()) {"#)
             w(inout o, r#"        xml.start(inout xw, sys.lit(if flat { name } else { "entry" }))"#)
@@ -1960,11 +1960,11 @@ fn emit_xml_ser(g: Gen, inout o: String) {
 
 // ------------------------------------------------------------------ REST bindings
 
-fn rest(g: Gen) -> bool { is(g.opts.proto.copy(), "RestJson1") || is(g.opts.proto.copy(), "RestXml") }
+private fn rest(g: Gen) -> bool { is(g.opts.proto.copy(), "RestJson1") || is(g.opts.proto.copy(), "RestXml") }
 
 /// Whether a member is bound to the HTTP message rather than the body; in an output, labels
 /// and query bindings mean nothing (the member is in the body).
-pub fn rest_bound_out(g: Gen, mem: model.Member) -> bool {
+fn rest_bound_out(g: Gen, mem: model.Member) -> bool {
     if !rest(g) { return false }
     for t in ["smithy.api#httpHeader", "smithy.api#httpPrefixHeaders", "smithy.api#httpPayload", "smithy.api#httpResponseCode"] {
         if has(mem.traits.copy(), t) { return true }
@@ -1972,7 +1972,7 @@ pub fn rest_bound_out(g: Gen, mem: model.Member) -> bool {
     false
 }
 
-pub fn rest_bound(g: Gen, mem: model.Member) -> bool {
+fn rest_bound(g: Gen, mem: model.Member) -> bool {
     if !rest(g) { return false }
     for t in ["smithy.api#httpLabel", "smithy.api#httpQuery", "smithy.api#httpHeader", "smithy.api#httpPrefixHeaders",
               "smithy.api#httpPayload", "smithy.api#httpResponseCode", "smithy.api#httpQueryParams"] {
@@ -1981,7 +1981,7 @@ pub fn rest_bound(g: Gen, mem: model.Member) -> bool {
     false
 }
 
-pub fn text_of(g: Gen, expr: String, sid: String, mtraits: List[model.Trait], default_ts: str) -> String {
+fn text_of(g: Gen, expr: String, sid: String, mtraits: List[model.Trait], default_ts: str) -> String {
     let k = kind(g, sid.copy())
     if is_strish(k.copy()) { return "{expr}.copy()" }
     if is(k.copy(), "boolean") { return "codec.bool_text({expr})" }
@@ -1992,23 +1992,23 @@ pub fn text_of(g: Gen, expr: String, sid: String, mtraits: List[model.Trait], de
     "codec.ts_text({expr}, {ts_format(g, mtraits, sid, default_ts)})"
 }
 
-pub fn media_string(g: Gen, sid: String) -> bool {
+fn media_string(g: Gen, sid: String) -> bool {
     is(kind(g, sid.copy()), "string") && has(shape_traits(g, sid), "smithy.api#mediaType")
 }
 
 /// A header's value: text_of, but a string with a media type is base64.
-pub fn header_text(g: Gen, expr: String, sid: String, mtraits: List[model.Trait]) -> String {
+fn header_text(g: Gen, expr: String, sid: String, mtraits: List[model.Trait]) -> String {
     if media_string(g, sid.copy()) { return "codec.blob_text({expr}.bytes())" }
     text_of(g, expr, sid, mtraits, "http-date")
 }
 
-pub fn is_http_date_list(g: Gen, et: model.Member) -> bool {
+fn is_http_date_list(g: Gen, et: model.Member) -> bool {
     is(kind(g, et.target.copy()), "timestamp") && is(ts_format(g, et.traits.copy(), et.target.copy(), "http-date"), "codec.HTTP_DATE")
 }
 
 /// Reads a header value (List[u8]) as the member's type; a list of anything but strings is
 /// read by an `hl_` function, which `hl` collects (emit_header_lists writes them).
-fn from_text(g: Gen, expr: String, sid: String, inout hl: List[(String, String)]) -> String {
+private fn from_text(g: Gen, expr: String, sid: String, inout hl: List[(String, String)]) -> String {
     let k = kind(g, sid.copy())
     if media_string(g, sid.copy()) {
         // a string with a media type travels in a header as base64
@@ -2035,7 +2035,7 @@ fn from_text(g: Gen, expr: String, sid: String, inout hl: List[(String, String)]
 }
 
 /// A reader per header list of numbers, booleans or timestamps (from_text).
-fn emit_header_lists(g: Gen, inout o: String, inout hl: List[(String, String)]) {
+private fn emit_header_lists(g: Gen, inout o: String, inout hl: List[(String, String)]) {
     let mut done: Map[String, bool] = Map.new()
     while done.len() < hl.len() {
         let sorted = sort.sort_by(hl.copy(), |a: (String, String), b: (String, String)| -> Ordering a.0.compare(b.0))
@@ -2046,7 +2046,7 @@ fn emit_header_lists(g: Gen, inout o: String, inout hl: List[(String, String)]) 
             let et = em.target.copy()
             let ty = ety(g, et.copy())
             let split = if is_http_date_list(g, em.copy()) { "codec.split_http_dates" } else { "codec.split_header" }
-            ws(inout o, "fn {name}(v: List[u8]) -> List[{ty}] {{")
+            ws(inout o, "private fn {name}(v: List[u8]) -> List[{ty}] {{")
             ws(inout o, "    let mut out: List[{ty}] = List.new()")
             ws(inout o, "    for s in {split}(v) {{")
             let val = from_text(g, s("s.bytes()"), et, inout hl)
@@ -2060,7 +2060,7 @@ fn emit_header_lists(g: Gen, inout o: String, inout hl: List[(String, String)]) 
 }
 
 /// `{label}` parts and the text between them (codegen.py's re.split(r"(\{[^}]+\})", path)).
-fn path_parts(path: List[u8]) -> List[List[u8]] {
+private fn path_parts(path: List[u8]) -> List[List[u8]] {
     let mut out: List[List[u8]] = List.new()
     let mut cur: List[u8] = List.new()
     let n = path.len()
@@ -2087,7 +2087,7 @@ fn path_parts(path: List[u8]) -> List[List[u8]] {
     out
 }
 
-fn find_member(ms: List[model.Member], name: String) -> Option[model.Member] {
+private fn find_member(ms: List[model.Member], name: String) -> Option[model.Member] {
     for x in ms {
         if x.name == name { return Some(x.copy()) }
     }
@@ -2095,21 +2095,21 @@ fn find_member(ms: List[model.Member], name: String) -> Option[model.Member] {
 }
 
 /// Opens a `match` on an optional collection member: the name its value goes by inside.
-fn open_opt(inout o: String, fld: String, mode: i32) -> String {
+private fn open_opt(inout o: String, fld: String, mode: i32) -> String {
     if mode != OPT { return fld }
     ws(inout o, "    match {fld} {{")
     w(inout o, r#"        Some(cv) => {"#)
     s("cv")
 }
 
-fn close_opt(inout o: String, mode: i32) {
+private fn close_opt(inout o: String, mode: i32) {
     if mode != OPT { return }
     w(inout o, r#"        }"#)
     w(inout o, r#"        None => {}"#)
     w(inout o, r#"    }"#)
 }
 
-fn emit_rest_input(g: Gen, inout o: String, oid: String, inp: String) {
+private fn emit_rest_input(g: Gen, inout o: String, oid: String, inp: String) {
     let ht = model.trait_of(shape_traits(g, oid), "smithy.api#http").unwrap()
     let d = g.m.doc
     let uri = field_str(d, ht, "uri").unwrap_or(String.from("/")).bytes()
@@ -2412,14 +2412,14 @@ fn emit_rest_input(g: Gen, inout o: String, oid: String, inp: String) {
     }
 }
 
-fn parse_body(inout o: String, var: str, parse: str) {
+private fn parse_body(inout o: String, var: str, parse: str) {
     ws(inout o, "    let {var} = match codec.{parse}(resp.body.copy()) {{")
     w(inout o, "        Ok(x) => x")
     w(inout o, "        Err(m) => return Err(client.Decode(m))")
     w(inout o, r#"    }"#)
 }
 
-pub fn lower(b: List[u8]) -> List[u8] {
+fn lower(b: List[u8]) -> List[u8] {
     let mut out: List[u8] = List.new()
     for c in b {
         if is_upper(c) { out.push(c + 32) } else { out.push(c) }
@@ -2427,7 +2427,7 @@ pub fn lower(b: List[u8]) -> List[u8] {
     out
 }
 
-fn emit_rest_output(g: Gen, inout o: String, out_sid: String, inout hl: List[(String, String)]) {
+private fn emit_rest_output(g: Gen, inout o: String, out_sid: String, inout hl: List[(String, String)]) {
     let mems = members(g, out_sid.copy())
     let name = type_name(g, out_sid.copy())
     let mut body = false
@@ -2530,11 +2530,11 @@ fn emit_rest_output(g: Gen, inout o: String, out_sid: String, inout hl: List[(St
 
 // ------------------------------------------------------------------ operations
 
-fn op_traits(g: Gen, oid: String) -> List[model.Trait] { shape_traits(g, oid) }
+private fn op_traits(g: Gen, oid: String) -> List[model.Trait] { shape_traits(g, oid) }
 
 /// The line that sets a request's `proof`, empty for AWS credentials (its default). An operation's
 /// own `@auth` goes before the service's; `@optionalAuth` marks AWS's calls for users without credentials.
-fn proof_line(g: Gen, tr: List[model.Trait]) -> String {
+private fn proof_line(g: Gen, tr: List[model.Trait]) -> String {
     let d = g.m.doc
     let st = shape_traits(g, g.svc_id.copy())
     let mut sig = has(st.copy(), "aws.auth#sigv4")
@@ -2565,7 +2565,7 @@ fn proof_line(g: Gen, tr: List[model.Trait]) -> String {
 /// Input members AWS's SDKs change before sending: Route 53's IDs, which it returns with a path in front
 /// (`/hostedzone/Z...`), and Glacier's account, `-` (the caller's own) when empty. Returns whether `input` is
 /// now the function's own copy.
-fn emit_input_fixes(g: Gen, inout o: String, inp: String) -> bool {
+private fn emit_input_fixes(g: Gen, inout o: String, inp: String) -> bool {
     let r53 = is(g.opts.sdk_id.copy(), "Route 53")
     let glacier = is(g.opts.sdk_id.copy(), "Glacier")
     if !r53 && !glacier { return false }
@@ -2594,7 +2594,7 @@ fn emit_input_fixes(g: Gen, inout o: String, inp: String) -> bool {
 
 /// Headers a service needs that its model doesn't have: Glacier's API version, and
 /// API Gateway's `Accept` (without it the lists come in HAL, under other names than the model's).
-fn emit_service_headers(g: Gen, inout o: String, inp: String) {
+private fn emit_service_headers(g: Gen, inout o: String, inp: String) {
     if is(g.opts.sdk_id.copy(), "Glacier") {
         ws(inout o, "    req.header(\"x-amz-glacier-version\", sys.lit({ei_str(g.version.copy())}))")
     } else if is(g.opts.sdk_id.copy(), "API Gateway") {
@@ -2611,7 +2611,7 @@ fn emit_service_headers(g: Gen, inout o: String, inp: String) {
     }
 }
 
-fn emit_ops(g: Gen, inout o: String, inout hl: List[(String, String)]) {
+private fn emit_ops(g: Gen, inout o: String, inout hl: List[(String, String)]) {
     let d = g.m.doc
     let proto = g.opts.proto.copy()
     let json_rpc = is(proto.copy(), "AwsJson1_0") || is(proto.copy(), "AwsJson1_1")
@@ -2643,9 +2643,9 @@ fn emit_ops(g: Gen, inout o: String, inout hl: List[(String, String)]) {
         if split {
             // the request is made in a function of its own: `{fname}`, `open_{fname}` and `{fname}_from` send it
             let ip = if inp.is_empty() { s("") } else { "input: {type_name(g, inp.copy())}" }
-            ws(inout o, "fn rq_{fname}({ip}) -> client.Request uses io {{")
+            ws(inout o, "private fn rq_{fname}({ip}) -> client.Request uses io {{")
         } else {
-            ws(inout o, "pub fn {fname}({params}) -> Result[{ret}, client.Error] uses net, io, clock, threads, fs {{")
+            ws(inout o, "fn {fname}({params}) -> Result[{ret}, client.Error] uses net, io, clock, threads, fs {{")
         }
         ws(inout o, "    let mut req = client.request({ei_str(oname.copy())})")
         if g.opts.aws_traits {
@@ -2850,7 +2850,7 @@ fn emit_ops(g: Gen, inout o: String, inout hl: List[(String, String)]) {
                     let sum = if summed { "true" } else { "false" }
                     ws(inout o, "/// `{fname}` with `body` in place of the input's `{snake(mem.name.copy())}`, read while it is sent (`aws.streaming`'s")
                     w(inout o, "/// `from_file`, `from_bytes`, `once`). The client's timeout is then for each piece, not the whole.")
-                    ws(inout o, "pub fn {fname}_from({params}, body: streaming.Source) -> Result[{ret}, client.Error] uses net, io, clock, threads, fs {{")
+                    ws(inout o, "fn {fname}_from({params}, body: streaming.Source) -> Result[{ret}, client.Error] uses net, io, clock, threads, fs {{")
                     ws(inout o, "    let req = rq_{fname}({arg})")
                     ws(inout o, "    let resp = runtime.invoke_from(c.cfg, c.svc, req, body, {sum})?")
                     if out.is_empty() {
@@ -2865,7 +2865,7 @@ fn emit_ops(g: Gen, inout o: String, inout hl: List[(String, String)]) {
                 None => {}
             }
             emit_doc(inout o, doc)
-            ws(inout o, "pub fn {fname}({params}) -> Result[{ret}, client.Error] uses net, io, clock, threads, fs {{")
+            ws(inout o, "fn {fname}({params}) -> Result[{ret}, client.Error] uses net, io, clock, threads, fs {{")
             // Glacier's uploads; `{fname}_from` leaves it to the runtime, which reads the body for its hashes anyway
             let tree = from.is_some() && is(g.opts.sdk_id.copy(), "Glacier")
             let mt = if (summed && from.is_some()) || tree { "mut " } else { "" }
@@ -2942,7 +2942,7 @@ fn emit_ops(g: Gen, inout o: String, inout hl: List[(String, String)]) {
 
 /// Whether an AWS client asks the service (`DescribeEndpoints`) where to send the operation: when the
 /// model requires it (Timestream), not when it only allows it (DynamoDB).
-fn discovers(g: Gen, tr: List[model.Trait]) -> bool {
+private fn discovers(g: Gen, tr: List[model.Trait]) -> bool {
     if !g.opts.aws_traits { return false }
     match model.trait_of(tr, "aws.api#clientDiscoveredEndpoint") {
         Some(v) => match json.field(g.m.doc, v, "required") {
@@ -2955,7 +2955,7 @@ fn discovers(g: Gen, tr: List[model.Trait]) -> bool {
 
 /// `open_<operation>` and the `...Stream` it returns: the output's other members (`head`) once
 /// the response's head is there, and its payload as it arrives.
-fn emit_open(g: Gen, inout o: String, mem: model.Member, params: String, req: String, fname: String, ty: String, out: String, inout hl: List[(String, String)]) {
+private fn emit_open(g: Gen, inout o: String, mem: model.Member, params: String, req: String, fname: String, ty: String, out: String, inout hl: List[(String, String)]) {
     let tout = type_name(g, out.copy())
     let events = is_stream(g, mem.target.copy())
     let f = snake(mem.name.copy())
@@ -2964,11 +2964,11 @@ fn emit_open(g: Gen, inout o: String, mem: model.Member, params: String, req: St
     } else {
         ws(inout o, "/// What `open_{fname}` returns: the output with `{f}` empty, and in its place `body` to read")
         w(inout o, "/// (`aws.streaming`), to its end or until `close`.")
-        ws(inout o, "pub type {ty} = {{ head: {tout}, body: streaming.Body }}")
+        ws(inout o, "type {ty} = {{ head: {tout}, body: streaming.Body }}")
         blank(inout o)
     }
     ws(inout o, "/// `{fname}`, returning once the response's head is there, with `{f}` read as it arrives.")
-    ws(inout o, "pub fn open_{fname}({params}) -> Result[{ty}, client.Error] uses net, io, clock, threads, fs {{")
+    ws(inout o, "fn open_{fname}({params}) -> Result[{ty}, client.Error] uses net, io, clock, threads, fs {{")
     ws(inout o, req)
     w(inout o, "    let stop = streaming.canceller()")
     w(inout o, "    let opened = runtime.open(c.cfg, c.svc, req, stop)?")
@@ -2990,7 +2990,7 @@ fn emit_open(g: Gen, inout o: String, mem: model.Member, params: String, req: St
 /// `smithy.rules#operationContextParams`: endpoint parameters read out of the input by a
 /// JMESPath expression. The forms handled are the ones models use: member paths, `[*]`
 /// projections, `keys(map)` and a final `[a, b][]` list of paths.
-fn emit_operation_params(g: Gen, inout o: String, tr: List[model.Trait], inp: String) {
+private fn emit_operation_params(g: Gen, inout o: String, tr: List[model.Trait], inp: String) {
     if inp.is_empty() { return }
     let d = g.m.doc
     let ps = match model.trait_of(tr, "smithy.rules#operationContextParams") {
@@ -3027,7 +3027,7 @@ fn emit_operation_params(g: Gen, inout o: String, tr: List[model.Trait], inp: St
 }
 
 /// `x` split at `sep` where it isn't inside brackets; the parts are trimmed of spaces.
-fn split_path(x: List[u8], sep: u8) -> List[String] {
+private fn split_path(x: List[u8], sep: u8) -> List[String] {
     let mut out: List[String] = List.new()
     let mut cur: List[u8] = List.new()
     let mut depth: i32 = 0
@@ -3045,7 +3045,7 @@ fn split_path(x: List[u8], sep: u8) -> List[String] {
     out
 }
 
-fn keys_param(g: Gen, sid: String, member: String, var: String) -> Option[String] {
+private fn keys_param(g: Gen, sid: String, member: String, var: String) -> Option[String] {
     let mem = find_member(members(g, sid.copy()), member.copy())?
     if !is(kind(g, mem.target.copy()), "map") { return None }
     let f = snake(member)
@@ -3063,7 +3063,7 @@ fn keys_param(g: Gen, sid: String, member: String, var: String) -> Option[String
 
 /// The code that follows `segs` from `expr` (of shape `sid`); at the end of the path, `found`
 /// with `$v` replaced by the expression reached. Absent members are skipped.
-fn walk_param(g: Gen, sid: String, expr: String, segs: List[String], i: usize, found: String, depth: i32) -> Option[String] {
+private fn walk_param(g: Gen, sid: String, expr: String, segs: List[String], i: usize, found: String, depth: i32) -> Option[String] {
     let ind = pad(depth)
     let mut o = String.from("")
     if i == segs.len() {
@@ -3115,7 +3115,7 @@ fn walk_param(g: Gen, sid: String, expr: String, segs: List[String], i: usize, f
     Some(o)
 }
 
-fn token_of(g: Gen, node: Option[u32], key: str) -> Option[String] {
+private fn token_of(g: Gen, node: Option[u32], key: str) -> Option[String] {
     match node {
         Some(n) => match json.field(g.m.doc, n, key) {
             Some(v) => str_node(g.m.doc, v)
@@ -3125,9 +3125,9 @@ fn token_of(g: Gen, node: Option[u32], key: str) -> Option[String] {
     }
 }
 
-fn has_dot(x: String) -> bool { bytes.find_byte(x.bytes(), 46, 0).is_some() }
+private fn has_dot(x: String) -> bool { bytes.find_byte(x.bytes(), 46, 0).is_some() }
 
-fn emit_pages(g: Gen, inout o: String, oid: String, fname: String, inp: String, out: String) {
+private fn emit_pages(g: Gen, inout o: String, oid: String, fname: String, inp: String, out: String) {
     let p = model.trait_of(op_traits(g, oid), "smithy.api#paginated")
     if p.is_none() || inp.is_empty() || out.is_empty() { return }
     let pn = Some(p.unwrap())
@@ -3157,7 +3157,7 @@ fn emit_pages(g: Gen, inout o: String, oid: String, fname: String, inp: String, 
     let tout = type_name(g, out.copy())
     let sit = snake(it.copy())
     ws(inout o, "/// Every page of `{fname}`: calls it again with each page's `{ot}` until there is none (at most `max_pages`).")
-    ws(inout o, "pub fn {fname}_pages(c: Client, input: {tin}, max_pages: usize) -> Result[List[{tout}], client.Error] uses net, io, clock, threads, fs {{")
+    ws(inout o, "fn {fname}_pages(c: Client, input: {tin}, max_pages: usize) -> Result[List[{tout}], client.Error] uses net, io, clock, threads, fs {{")
     ws(inout o, "    let mut pages: List[{tout}] = List.new()")
     w(inout o, "    let mut next = input.copy()")
     w(inout o, r#"    while pages.len() < max_pages {"#)
@@ -3183,7 +3183,7 @@ fn emit_pages(g: Gen, inout o: String, oid: String, fname: String, inp: String, 
     blank(inout o)
 }
 
-fn is_ident_seg(x: List[u8]) -> bool {
+private fn is_ident_seg(x: List[u8]) -> bool {
     if x.len() == 0 { return false }
     for c in x {
         if !(is_alnum(c) || c == 95) { return false }
@@ -3192,13 +3192,13 @@ fn is_ident_seg(x: List[u8]) -> bool {
 }
 
 /// A function `out -> Option[String]` for a dotted member path, or None if unsupported.
-fn path_fn(g: Gen, out: String, path: String, fname: String) -> Option[List[String]] {
+private fn path_fn(g: Gen, out: String, path: String, fname: String) -> Option[List[String]] {
     let segs = bytes.split(path.bytes(), 46)
     for x in segs {
         if !is_ident_seg(x) { return None }
     }
     let mut lines: List[String] = List.new()
-    lines.push("fn {fname}(v: {type_name(g, out.copy())}) -> Option[String] {{")
+    lines.push("private fn {fname}(v: {type_name(g, out.copy())}) -> Option[String] {{")
     let mut cur = out.copy()
     let mut expr = s("v")
     let mut depth = 1
@@ -3248,22 +3248,22 @@ fn path_fn(g: Gen, out: String, path: String, fname: String) -> Option[List[Stri
     Some(lines)
 }
 
-type Check = { state: i32, kind: i32, flag: bool, hn: String, value: String }
+private type Check = { state: i32, kind: i32, flag: bool, hn: String, value: String }
 
-fn state_code(x: String) -> i32 {
+private fn state_code(x: String) -> i32 {
     if is(x.copy(), "success") { return 1 }
     if is(x.copy(), "failure") { return 2 }
     3
 }
 
-fn num_or(d: json.Doc, node: u32, key: str, dflt: str) -> String {
+private fn num_or(d: json.Doc, node: u32, key: str, dflt: str) -> String {
     match json.field(d, node, key) {
         Some(v) => txt(json.write(d, v))
         None => s(dflt)
     }
 }
 
-fn emit_waiters(g: Gen, inout o: String) {
+private fn emit_waiters(g: Gen, inout o: String) {
     let d = g.m.doc
     let mut n = 0
     for oid in g.ops {
@@ -3326,7 +3326,7 @@ fn emit_waiters(g: Gen, inout o: String) {
                 None => "Waits for {wn}."
             }
             ws(inout o, "/// {dl} Polls `{fname}` ({mn} to {mx} s apart) for at most `max_wait_secs`.")
-            ws(inout o, "pub fn wait_{snake(wn.copy())}(c: Client, input: {type_name(g, inp.copy())}, max_wait_secs: i64) -> Result[(), client.Error] uses net, io, clock, threads, fs {{")
+            ws(inout o, "fn wait_{snake(wn.copy())}(c: Client, input: {type_name(g, inp.copy())}, max_wait_secs: i64) -> Result[(), client.Error] uses net, io, clock, threads, fs {{")
             w(inout o, "    let started = time.now_utc()")
             w(inout o, "    let mut attempt: u32 = 0")
             w(inout o, r#"    while true {"#)
@@ -3386,7 +3386,7 @@ fn emit_waiters(g: Gen, inout o: String) {
 /// stream of restJson1 or restXml, read whole once it has ended (an AWS client also has
 /// `open_<operation>`, which reads it as it arrives), or of an AWS awsJson client, read as it
 /// arrives.
-pub fn has_events(g: Gen) -> bool {
+fn has_events(g: Gen) -> bool {
     for sid in g.shapes {
         if is_stream(g, sid.copy()) { return true }
     }
@@ -3395,15 +3395,15 @@ pub fn has_events(g: Gen) -> bool {
 
 /// The type that holds a `...Stream` operation's response, `events` as it arrives. `head`: the
 /// output's type and its field the events take the place of, for a REST operation.
-fn emit_stream_type(g: Gen, inout o: String, fname: String, ty: String, union: String, head: Option[(String, String)]) {
+private fn emit_stream_type(g: Gen, inout o: String, fname: String, ty: String, union: String, head: Option[(String, String)]) {
     ws(inout o, "/// The events of `{fname}`, as they arrive (`aws.streaming`): call `next` until it returns")
     w(inout o, "/// None, and `close` to stop before that. Each read waits at most the client's timeout.")
     match head {
         Some((tout, f)) => {
             ws(inout o, "/// `head` is the output's other members (its `{f}` is empty).")
-            ws(inout o, "pub type {ty} = {{ head: {tout}, events: streaming.Events }}")
+            ws(inout o, "type {ty} = {{ head: {tout}, events: streaming.Events }}")
         }
-        None => ws(inout o, "pub type {ty} = {{ events: streaming.Events }}")
+        None => ws(inout o, "type {ty} = {{ events: streaming.Events }}")
     }
     blank(inout o)
     ws(inout o, "impl {ty} {{")
@@ -3431,7 +3431,7 @@ fn emit_stream_type(g: Gen, inout o: String, fname: String, ty: String, union: S
 
 /// `output` of an RPC protocol's `...Stream`: the output's members besides the stream, which come in its
 /// first message.
-fn emit_initial(g: Gen, inout o: String, ty: String, out: String) {
+private fn emit_initial(g: Gen, inout o: String, ty: String, out: String) {
     let tout = type_name(g, out.copy())
     let mut f = String.from("")
     for mem in members(g, out.copy()) {
@@ -3464,14 +3464,14 @@ fn emit_initial(g: Gen, inout o: String, ty: String, out: String) {
 
 /// `ev_<union>`: the event a message carries. `es_<union>` (REST): the events of a whole response
 /// body, in order; an error or exception message ends the call with it.
-fn emit_events(g: Gen, inout o: String) {
+private fn emit_events(g: Gen, inout o: String) {
     let xmlp = is(g.opts.proto.copy(), "RestXml")
     for sid in g.shapes {
         if !is_stream(g, sid.copy()) || !g.outs.contains(sid.copy()) { continue }
         let name = type_name(g, sid.copy())
         let proto = g.opts.proto.copy()
         if !rpc_events(proto.copy()) {
-            ws(inout o, "fn es_{name}(body: List[u8]) -> Result[List[{name}], client.Error] {{")
+            ws(inout o, "private fn es_{name}(body: List[u8]) -> Result[List[{name}], client.Error] {{")
             w(inout o, r#"    let msgs = match eventstream.decode(body) {"#)
             w(inout o, "        Ok(x) => x")
             w(inout o, "        Err(m) => return Err(client.Decode(m))")
@@ -3493,7 +3493,7 @@ fn emit_events(g: Gen, inout o: String) {
             blank(inout o)
         }
         // whoever calls this has dealt with error and exception messages
-        ws(inout o, "fn ev_{name}(m: eventstream.Message) -> Result[{name}, client.Error] {{")
+        ws(inout o, "private fn ev_{name}(m: eventstream.Message) -> Result[{name}, client.Error] {{")
         w(inout o, r#"    let et = eventstream.header_text(m, ":event-type")"#)
         for mem in members(g, sid.copy()) {
             if has(shape_traits(g, mem.target.copy()), "smithy.api#error") { continue }
@@ -3576,7 +3576,7 @@ fn emit_events(g: Gen, inout o: String) {
 }
 
 /// The expression for an event's payload as the parser takes it (rpcv2Cbor's is turned into JSON first).
-fn event_bytes(g: Gen, inout o: String) -> String {
+private fn event_bytes(g: Gen, inout o: String) -> String {
     if !cbor(g) { return s("m.payload.copy()") }
     w(inout o, r#"        let body = match codec.cbor_to_json(m.payload.copy()) {"#)
     w(inout o, "            Ok(x) => x")
@@ -3586,11 +3586,11 @@ fn event_bytes(g: Gen, inout o: String) -> String {
 }
 
 /// `en_<union>`: an event as the message that carries it, for the streams an operation sends.
-fn emit_sent_events(g: Gen, inout o: String) {
+private fn emit_sent_events(g: Gen, inout o: String) {
     for sid in g.shapes {
         if !is_stream(g, sid.copy()) || !g.ins.contains(sid.copy()) { continue }
         let name = type_name(g, sid.copy())
-        ws(inout o, "fn en_{name}(e: {name}) -> Result[eventstream.Message, client.Error] {{")
+        ws(inout o, "private fn en_{name}(e: {name}) -> Result[eventstream.Message, client.Error] {{")
         w(inout o, "    let mut hs = List[eventstream.string_header(\":message-type\", sys.lit(\"event\"))]")
         w(inout o, "    let mut body: List[u8] = List.new()")
         w(inout o, r#"    match e {"#)
@@ -3679,7 +3679,7 @@ fn emit_sent_events(g: Gen, inout o: String) {
         w(inout o, r#"}"#)
         blank(inout o)
         ws(inout o, "/// Sends `{name}` events, from any task, one after the other. A copy sends on the same stream.")
-        ws(inout o, "pub type {name}Sender = {{ out: streaming.Sender }}")
+        ws(inout o, "type {name}Sender = {{ out: streaming.Sender }}")
         blank(inout o)
         ws(inout o, "impl {name}Sender {{")
         w(inout o, "    /// Signs and sends one event, waiting at most the client's timeout for the service to take it.")
@@ -3694,7 +3694,7 @@ fn emit_sent_events(g: Gen, inout o: String) {
 
 /// An operation with an event stream each way: `{fname}` opens it and returns the `...Stream` that
 /// sends and reads (`aws.streaming`'s `Duplex`).
-fn emit_two_way(g: Gen, inout o: String, sent: model.Member, got: model.Member, doc: Option[String], fname: String, ty: String, inp: String, out: String, inout hl: List[(String, String)]) {
+private fn emit_two_way(g: Gen, inout o: String, sent: model.Member, got: model.Member, doc: Option[String], fname: String, ty: String, inp: String, out: String, inout hl: List[(String, String)]) {
     let tin = type_name(g, inp.copy())
     let tout = type_name(g, out.copy())
     let us = type_name(g, sent.target.copy())
@@ -3703,7 +3703,7 @@ fn emit_two_way(g: Gen, inout o: String, sent: model.Member, got: model.Member, 
     let gf = snake(got.name.copy())
     ws(inout o, "/// An open `{fname}`: events go out through `sender` (or `send`) and come back from `next`, at the")
     w(inout o, "/// same time if two tasks do it. Keep it for as long as either: dropping its last copy ends the connection.")
-    ws(inout o, "pub type {ty} = {{ sender: {us}Sender, two: streaming.Duplex }}")
+    ws(inout o, "type {ty} = {{ sender: {us}Sender, two: streaming.Duplex }}")
     blank(inout o)
     ws(inout o, "impl {ty} {{")
     w(inout o, "    /// Sends one event (`sender.send`).")
@@ -3754,7 +3754,7 @@ fn emit_two_way(g: Gen, inout o: String, sent: model.Member, got: model.Member, 
     w(inout o, "///")
     ws(inout o, "/// Opens the stream and sends the events `input.{sf}` holds, which may be none; `aws.streaming`'s")
     w(inout o, "/// `Duplex` says how it behaves.")
-    ws(inout o, "pub fn {fname}(c: Client, input: {tin}) -> Result[{ty}, client.Error] uses net, io, clock, threads, fs {{")
+    ws(inout o, "fn {fname}(c: Client, input: {tin}) -> Result[{ty}, client.Error] uses net, io, clock, threads, fs {{")
     ws(inout o, "    let two = runtime.duplex(c.cfg, c.svc, rq_{fname}(input))?")
     ws(inout o, "    let st = {ty}({us}Sender(two.sender), two)")
     ws(inout o, "    for e in input.{sf} {{ st.send(e)? }}")
@@ -3764,18 +3764,18 @@ fn emit_two_way(g: Gen, inout o: String, sent: model.Member, got: model.Member, 
 }
 
 /// Whether any operation asks for `@requestCompression`.
-pub fn compresses(g: Gen) -> bool {
+fn compresses(g: Gen) -> bool {
     for oid in g.ops {
         if has(shape_traits(g, oid.copy()), "smithy.api#requestCompression") { return true }
     }
     false
 }
 
-pub fn op_count(g: Gen) -> usize { g.ops.len() }
+fn op_count(g: Gen) -> usize { g.ops.len() }
 
 /// Types, constructors, the protocol's serializers and deserializers, operations, pages and
 /// waiters, appended to `o`.
-pub fn body(g: Gen, inout o: String) {
+fn body(g: Gen, inout o: String) {
     emit_types(g, inout o)
     emit_ctors(g, inout o)
     let p = g.opts.proto.copy()

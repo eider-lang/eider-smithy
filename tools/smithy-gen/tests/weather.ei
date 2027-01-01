@@ -15,121 +15,121 @@ import aws.client as runtime
 import aws.partitions
 
 /// A Weather client: the shared configuration and the service's endpoint rules.
-pub type Client = { cfg: runtime.Config, svc: runtime.Service }
+type Client = { cfg: runtime.Config, svc: runtime.Service }
 
 /// A client with the settings in `cfg`.
-pub fn new(cfg: runtime.Config) -> Result[Client, String] {
+fn new(cfg: runtime.Config) -> Result[Client, String] {
     let rules = partitions.ruleset(sys.lit(RULES))?
     Ok(Client(cfg, runtime.Service(String.from("Weather"), String.from("weather"), client.RestJson1, String.from("2026-01-01"), rules, String.from("Weather"), false)))
 }
 
-pub type GetCityInput = { city_id: String, units: Option[String], at: Option[time.Timestamp] }
+type GetCityInput = { city_id: String, units: Option[String], at: Option[time.Timestamp] }
 
-pub type Coordinates = { lat: f64, lon: f64 }
+type Coordinates = { lat: f64, lon: f64 }
 
 /// A node in a tree of cities.
-pub type CityNode = { name: Option[String], parent: List[CityNode], children: Option[List[CityNode]] }
+type CityNode = { name: Option[String], parent: List[CityNode], children: Option[List[CityNode]] }
 
-pub type GetCityOutput = { name: String, coordinates: Option[Coordinates], updated: Option[time.Timestamp], meta: Option[Map[String, String]], status: Option[i32], parent: Option[CityNode] }
+type GetCityOutput = { name: String, coordinates: Option[Coordinates], updated: Option[time.Timestamp], meta: Option[Map[String, String]], status: Option[i32], parent: Option[CityNode] }
 
-pub type Empty = { unused_: bool }
+type Empty = { unused_: bool }
 
-pub type Reading = | Reading_celsius(v: f64) | Reading_text(v: String) | Reading_none | Reading_nested(v: List[Reading]) | Reading_Unknown(name: String)
+type Reading = | Reading_celsius(v: f64) | Reading_text(v: String) | Reading_none | Reading_nested(v: List[Reading]) | Reading_Unknown(name: String)
 
-pub type GetSummaryInput = { city_ids: Option[List[String]], reading: Option[Reading], count: i64, ratio: Option[f64], enabled: Option[bool], attrs: Option[String], since: Option[time.Timestamp] }
+type GetSummaryInput = { city_ids: Option[List[String]], reading: Option[Reading], count: i64, ratio: Option[f64], enabled: Option[bool], attrs: Option[String], since: Option[time.Timestamp] }
 
-pub type GetSummaryOutput = { summary: Option[String], readings: Option[Map[String, Reading]] }
+type GetSummaryOutput = { summary: Option[String], readings: Option[Map[String, Reading]] }
 
-pub type ListCitiesInput = { next_token: Option[String], page_size: Option[i32], tags: Option[List[String]] }
+type ListCitiesInput = { next_token: Option[String], page_size: Option[i32], tags: Option[List[String]] }
 
-pub type CitySummary = { city_id: String, units: Option[String] }
+type CitySummary = { city_id: String, units: Option[String] }
 
-pub type ListCitiesOutput = { next_token: Option[String], items: Option[List[CitySummary]] }
+type ListCitiesOutput = { next_token: Option[String], items: Option[List[CitySummary]] }
 
-pub type Report = { text: String, reading: Option[Reading], data: Option[List[u8]] }
+type Report = { text: String, reading: Option[Reading], data: Option[List[u8]] }
 
-pub type PutReportInput = { city_id: String, path: String, token: Option[String], region: Option[String], report: Option[Report] }
+type PutReportInput = { city_id: String, path: String, token: Option[String], region: Option[String], report: Option[Report] }
 
-pub type PutReportOutput = { body: Option[List[u8]] }
+type PutReportOutput = { body: Option[List[u8]] }
 
 /// A GetCityInput with its required members, the others unset.
-pub fn new_get_city_input(city_id: String) -> GetCityInput { GetCityInput(city_id, None, None) }
+fn new_get_city_input(city_id: String) -> GetCityInput { GetCityInput(city_id, None, None) }
 
-fn zero_GetCityInput() -> GetCityInput { GetCityInput(String.from(""), None, None) }
+private fn zero_GetCityInput() -> GetCityInput { GetCityInput(String.from(""), None, None) }
 
 /// A Coordinates with its required members, the others unset.
-pub fn new_coordinates(lat: f64, lon: f64) -> Coordinates { Coordinates(lat, lon) }
+fn new_coordinates(lat: f64, lon: f64) -> Coordinates { Coordinates(lat, lon) }
 
-fn zero_Coordinates() -> Coordinates { Coordinates(0.0, 0.0) }
+private fn zero_Coordinates() -> Coordinates { Coordinates(0.0, 0.0) }
 
 /// A CityNode with its required members, the others unset.
-pub fn new_city_node() -> CityNode { CityNode(None, List.new(), None) }
+fn new_city_node() -> CityNode { CityNode(None, List.new(), None) }
 
-fn zero_CityNode() -> CityNode { CityNode(None, List.new(), None) }
+private fn zero_CityNode() -> CityNode { CityNode(None, List.new(), None) }
 
 /// A GetCityOutput with its required members, the others unset.
-pub fn new_get_city_output(name: String) -> GetCityOutput { GetCityOutput(name, None, None, None, None, None) }
+fn new_get_city_output(name: String) -> GetCityOutput { GetCityOutput(name, None, None, None, None, None) }
 
-fn zero_GetCityOutput() -> GetCityOutput { GetCityOutput(String.from(""), None, None, None, None, None) }
+private fn zero_GetCityOutput() -> GetCityOutput { GetCityOutput(String.from(""), None, None, None, None, None) }
 
 /// A Empty with its required members, the others unset.
-pub fn new_empty() -> Empty { Empty(false) }
+fn new_empty() -> Empty { Empty(false) }
 
-fn zero_Empty() -> Empty { Empty(false) }
+private fn zero_Empty() -> Empty { Empty(false) }
 
 /// A GetSummaryInput with its required members, the others unset.
-pub fn new_get_summary_input(count: i64) -> GetSummaryInput { GetSummaryInput(None, None, count, None, None, None, None) }
+fn new_get_summary_input(count: i64) -> GetSummaryInput { GetSummaryInput(None, None, count, None, None, None, None) }
 
-fn zero_GetSummaryInput() -> GetSummaryInput { GetSummaryInput(None, None, 0, None, None, None, None) }
+private fn zero_GetSummaryInput() -> GetSummaryInput { GetSummaryInput(None, None, 0, None, None, None, None) }
 
 /// A GetSummaryOutput with its required members, the others unset.
-pub fn new_get_summary_output() -> GetSummaryOutput { GetSummaryOutput(None, None) }
+fn new_get_summary_output() -> GetSummaryOutput { GetSummaryOutput(None, None) }
 
-fn zero_GetSummaryOutput() -> GetSummaryOutput { GetSummaryOutput(None, None) }
+private fn zero_GetSummaryOutput() -> GetSummaryOutput { GetSummaryOutput(None, None) }
 
 /// A ListCitiesInput with its required members, the others unset.
-pub fn new_list_cities_input() -> ListCitiesInput { ListCitiesInput(None, None, None) }
+fn new_list_cities_input() -> ListCitiesInput { ListCitiesInput(None, None, None) }
 
-fn zero_ListCitiesInput() -> ListCitiesInput { ListCitiesInput(None, None, None) }
+private fn zero_ListCitiesInput() -> ListCitiesInput { ListCitiesInput(None, None, None) }
 
 /// A CitySummary with its required members, the others unset.
-pub fn new_city_summary(city_id: String) -> CitySummary { CitySummary(city_id, None) }
+fn new_city_summary(city_id: String) -> CitySummary { CitySummary(city_id, None) }
 
-fn zero_CitySummary() -> CitySummary { CitySummary(String.from(""), None) }
+private fn zero_CitySummary() -> CitySummary { CitySummary(String.from(""), None) }
 
 /// A ListCitiesOutput with its required members, the others unset.
-pub fn new_list_cities_output() -> ListCitiesOutput { ListCitiesOutput(None, None) }
+fn new_list_cities_output() -> ListCitiesOutput { ListCitiesOutput(None, None) }
 
-fn zero_ListCitiesOutput() -> ListCitiesOutput { ListCitiesOutput(None, None) }
+private fn zero_ListCitiesOutput() -> ListCitiesOutput { ListCitiesOutput(None, None) }
 
 /// A Report with its required members, the others unset.
-pub fn new_report(text: String) -> Report { Report(text, None, None) }
+fn new_report(text: String) -> Report { Report(text, None, None) }
 
-fn zero_Report() -> Report { Report(String.from(""), None, None) }
+private fn zero_Report() -> Report { Report(String.from(""), None, None) }
 
 /// A PutReportInput with its required members, the others unset.
-pub fn new_put_report_input(city_id: String, path: String) -> PutReportInput { PutReportInput(city_id, path, None, None, None) }
+fn new_put_report_input(city_id: String, path: String) -> PutReportInput { PutReportInput(city_id, path, None, None, None) }
 
-fn zero_PutReportInput() -> PutReportInput { PutReportInput(String.from(""), String.from(""), None, None, None) }
+private fn zero_PutReportInput() -> PutReportInput { PutReportInput(String.from(""), String.from(""), None, None, None) }
 
 /// A PutReportOutput with its required members, the others unset.
-pub fn new_put_report_output() -> PutReportOutput { PutReportOutput(None) }
+fn new_put_report_output() -> PutReportOutput { PutReportOutput(None) }
 
-fn zero_PutReportOutput() -> PutReportOutput { PutReportOutput(None) }
+private fn zero_PutReportOutput() -> PutReportOutput { PutReportOutput(None) }
 
-fn js_GetCityInput(inout w: json.Writer, v: GetCityInput) {
+private fn js_GetCityInput(inout w: json.Writer, v: GetCityInput) {
     w.begin_object()
     w.end_object()
 }
 
-fn jd_Coordinates(d: json.Doc, id: u32) -> Coordinates {
+private fn jd_Coordinates(d: json.Doc, id: u32) -> Coordinates {
     Coordinates(
         match codec.member(d, id, "lat") { Some(n) => codec.j_f64(d, n), None => 0.0 },
         match codec.member(d, id, "lon") { Some(n) => codec.j_f64(d, n), None => 0.0 }
     )
 }
 
-fn jd_CStringMap(d: json.Doc, id: u32) -> Map[String, String] {
+private fn jd_CStringMap(d: json.Doc, id: u32) -> Map[String, String] {
     let mut out: Map[String, String] = Map.deterministic()
     for i in 0..json.len(d, id) {
         let n = json.val_at(d, id, i).unwrap()
@@ -141,7 +141,7 @@ fn jd_CStringMap(d: json.Doc, id: u32) -> Map[String, String] {
     out
 }
 
-fn jd_CCityNodes(d: json.Doc, id: u32) -> List[CityNode] {
+private fn jd_CCityNodes(d: json.Doc, id: u32) -> List[CityNode] {
     let mut out: List[CityNode] = List.new()
     for i in 0..json.len(d, id) {
         let n = json.at(d, id, i).unwrap()
@@ -150,7 +150,7 @@ fn jd_CCityNodes(d: json.Doc, id: u32) -> List[CityNode] {
     out
 }
 
-fn jd_CityNode(d: json.Doc, id: u32) -> CityNode {
+private fn jd_CityNode(d: json.Doc, id: u32) -> CityNode {
     CityNode(
         match codec.member(d, id, "name") { Some(n) => Some(codec.j_string(d, n)), None => None },
         match codec.member(d, id, "parent") { Some(n) => List[jd_CityNode(d, n)], None => List.new() },
@@ -158,7 +158,7 @@ fn jd_CityNode(d: json.Doc, id: u32) -> CityNode {
     )
 }
 
-fn jd_GetCityOutput(d: json.Doc, id: u32) -> GetCityOutput {
+private fn jd_GetCityOutput(d: json.Doc, id: u32) -> GetCityOutput {
     GetCityOutput(
         match codec.member(d, id, "name") { Some(n) => codec.j_string(d, n), None => String.from("") },
         match codec.member(d, id, "coordinates") { Some(n) => Some(jd_Coordinates(d, n)), None => None },
@@ -169,7 +169,7 @@ fn jd_GetCityOutput(d: json.Doc, id: u32) -> GetCityOutput {
     )
 }
 
-fn js_CStringList(inout w: json.Writer, v: List[String]) {
+private fn js_CStringList(inout w: json.Writer, v: List[String]) {
     w.begin_array()
     for x in v {
         w.string(x.bytes())
@@ -177,18 +177,18 @@ fn js_CStringList(inout w: json.Writer, v: List[String]) {
     w.end_array()
 }
 
-fn js_Empty(inout w: json.Writer, v: Empty) {
+private fn js_Empty(inout w: json.Writer, v: Empty) {
     w.begin_object()
     w.end_object()
 }
 
-fn jd_Empty(d: json.Doc, id: u32) -> Empty {
+private fn jd_Empty(d: json.Doc, id: u32) -> Empty {
     Empty(
         false
     )
 }
 
-fn js_Reading(inout w: json.Writer, v: Reading) {
+private fn js_Reading(inout w: json.Writer, v: Reading) {
     w.begin_object()
     match v {
         Reading_celsius(x) => {
@@ -215,7 +215,7 @@ fn js_Reading(inout w: json.Writer, v: Reading) {
     w.end_object()
 }
 
-fn jd_Reading(d: json.Doc, id: u32) -> Reading {
+private fn jd_Reading(d: json.Doc, id: u32) -> Reading {
     match codec.member(d, id, "celsius") {
         Some(n) => return Reading_celsius(codec.j_f64(d, n))
         None => {}
@@ -241,7 +241,7 @@ fn jd_Reading(d: json.Doc, id: u32) -> Reading {
     Reading_Unknown(String.from(""))
 }
 
-fn js_GetSummaryInput(inout w: json.Writer, v: GetSummaryInput) {
+private fn js_GetSummaryInput(inout w: json.Writer, v: GetSummaryInput) {
     w.begin_object()
     match v.city_ids {
         Some(x) => {
@@ -290,7 +290,7 @@ fn js_GetSummaryInput(inout w: json.Writer, v: GetSummaryInput) {
     w.end_object()
 }
 
-fn jd_CReadingMap(d: json.Doc, id: u32) -> Map[String, Reading] {
+private fn jd_CReadingMap(d: json.Doc, id: u32) -> Map[String, Reading] {
     let mut out: Map[String, Reading] = Map.deterministic()
     for i in 0..json.len(d, id) {
         let n = json.val_at(d, id, i).unwrap()
@@ -302,26 +302,26 @@ fn jd_CReadingMap(d: json.Doc, id: u32) -> Map[String, Reading] {
     out
 }
 
-fn jd_GetSummaryOutput(d: json.Doc, id: u32) -> GetSummaryOutput {
+private fn jd_GetSummaryOutput(d: json.Doc, id: u32) -> GetSummaryOutput {
     GetSummaryOutput(
         match codec.member(d, id, "summary") { Some(n) => Some(codec.j_string(d, n)), None => None },
         match codec.member(d, id, "readings") { Some(n) => Some(jd_CReadingMap(d, n)), None => None }
     )
 }
 
-fn js_ListCitiesInput(inout w: json.Writer, v: ListCitiesInput) {
+private fn js_ListCitiesInput(inout w: json.Writer, v: ListCitiesInput) {
     w.begin_object()
     w.end_object()
 }
 
-fn jd_CitySummary(d: json.Doc, id: u32) -> CitySummary {
+private fn jd_CitySummary(d: json.Doc, id: u32) -> CitySummary {
     CitySummary(
         match codec.member(d, id, "cityId") { Some(n) => codec.j_string(d, n), None => String.from("") },
         match codec.member(d, id, "units") { Some(n) => Some(codec.j_string(d, n)), None => None }
     )
 }
 
-fn jd_CCitySummaries(d: json.Doc, id: u32) -> List[CitySummary] {
+private fn jd_CCitySummaries(d: json.Doc, id: u32) -> List[CitySummary] {
     let mut out: List[CitySummary] = List.new()
     for i in 0..json.len(d, id) {
         let n = json.at(d, id, i).unwrap()
@@ -330,14 +330,14 @@ fn jd_CCitySummaries(d: json.Doc, id: u32) -> List[CitySummary] {
     out
 }
 
-fn jd_ListCitiesOutput(d: json.Doc, id: u32) -> ListCitiesOutput {
+private fn jd_ListCitiesOutput(d: json.Doc, id: u32) -> ListCitiesOutput {
     ListCitiesOutput(
         match codec.member(d, id, "nextToken") { Some(n) => Some(codec.j_string(d, n)), None => None },
         match codec.member(d, id, "items") { Some(n) => Some(jd_CCitySummaries(d, n)), None => None }
     )
 }
 
-fn js_Report(inout w: json.Writer, v: Report) {
+private fn js_Report(inout w: json.Writer, v: Report) {
     w.begin_object()
     w.key(sys.lit("text"))
     w.string(v.text.bytes())
@@ -358,7 +358,7 @@ fn js_Report(inout w: json.Writer, v: Report) {
     w.end_object()
 }
 
-fn js_PutReportInput(inout w: json.Writer, v: PutReportInput) {
+private fn js_PutReportInput(inout w: json.Writer, v: PutReportInput) {
     w.begin_object()
     match v.region {
         Some(x) => {
@@ -370,14 +370,14 @@ fn js_PutReportInput(inout w: json.Writer, v: PutReportInput) {
     w.end_object()
 }
 
-fn jd_PutReportOutput(d: json.Doc, id: u32) -> PutReportOutput {
+private fn jd_PutReportOutput(d: json.Doc, id: u32) -> PutReportOutput {
     PutReportOutput(
         match codec.member(d, id, "body") { Some(n) => Some(codec.j_blob(d, n)), None => None }
     )
 }
 
 /// Reads a city.
-pub fn get_city(c: Client, input: GetCityInput) -> Result[GetCityOutput, client.Error] uses net, io, clock, threads, fs {
+fn get_city(c: Client, input: GetCityInput) -> Result[GetCityOutput, client.Error] uses net, io, clock, threads, fs {
     let mut req = client.request("GetCity")
     req.method = String.from("GET")
     let mut path = String.from("")
@@ -414,7 +414,7 @@ pub fn get_city(c: Client, input: GetCityInput) -> Result[GetCityOutput, client.
     Ok(out)
 }
 
-pub fn get_summary(c: Client, input: GetSummaryInput) -> Result[GetSummaryOutput, client.Error] uses net, io, clock, threads, fs {
+fn get_summary(c: Client, input: GetSummaryInput) -> Result[GetSummaryOutput, client.Error] uses net, io, clock, threads, fs {
     let mut req = client.request("GetSummary")
     req.method = String.from("POST")
     let mut path = String.from("")
@@ -433,7 +433,7 @@ pub fn get_summary(c: Client, input: GetSummaryInput) -> Result[GetSummaryOutput
     Ok(out)
 }
 
-pub fn list_cities(c: Client, input: ListCitiesInput) -> Result[ListCitiesOutput, client.Error] uses net, io, clock, threads, fs {
+fn list_cities(c: Client, input: ListCitiesInput) -> Result[ListCitiesOutput, client.Error] uses net, io, clock, threads, fs {
     let mut req = client.request("ListCities")
     req.method = String.from("GET")
     let mut path = String.from("")
@@ -466,7 +466,7 @@ pub fn list_cities(c: Client, input: ListCitiesInput) -> Result[ListCitiesOutput
 }
 
 /// Every page of `list_cities`: calls it again with each page's `nextToken` until there is none (at most `max_pages`).
-pub fn list_cities_pages(c: Client, input: ListCitiesInput, max_pages: usize) -> Result[List[ListCitiesOutput], client.Error] uses net, io, clock, threads, fs {
+fn list_cities_pages(c: Client, input: ListCitiesInput, max_pages: usize) -> Result[List[ListCitiesOutput], client.Error] uses net, io, clock, threads, fs {
     let mut pages: List[ListCitiesOutput] = List.new()
     let mut next = input.copy()
     while pages.len() < max_pages {
@@ -488,7 +488,7 @@ pub fn list_cities_pages(c: Client, input: ListCitiesInput, max_pages: usize) ->
     Ok(pages)
 }
 
-pub fn put_report(c: Client, input: PutReportInput) -> Result[PutReportOutput, client.Error] uses net, io, clock, threads, fs {
+fn put_report(c: Client, input: PutReportInput) -> Result[PutReportOutput, client.Error] uses net, io, clock, threads, fs {
     let mut req = client.request("PutReport")
     let mut input = input.copy()
     if input.token.is_none() { input.token = Some(client.token()) }
@@ -527,12 +527,12 @@ pub fn put_report(c: Client, input: PutReportInput) -> Result[PutReportOutput, c
     Ok(out)
 }
 
-fn wp0(v: GetCityOutput) -> Option[String] {
+private fn wp0(v: GetCityOutput) -> Option[String] {
     Some(v.name.copy())
 }
 
 /// Waits until the city exists. Polls `get_city` (5 to 120 s apart) for at most `max_wait_secs`.
-pub fn wait_city_exists(c: Client, input: GetCityInput, max_wait_secs: i64) -> Result[(), client.Error] uses net, io, clock, threads, fs {
+fn wait_city_exists(c: Client, input: GetCityInput, max_wait_secs: i64) -> Result[(), client.Error] uses net, io, clock, threads, fs {
     let started = time.now_utc()
     let mut attempt: u32 = 0
     while true {
@@ -568,4 +568,4 @@ pub fn wait_city_exists(c: Client, input: GetCityInput, max_wait_secs: i64) -> R
     Err(client.Waiter(String.from("unreachable")))
 }
 
-const RULES: str = "{{\"parameters\":{{\"Endpoint\":{{\"builtIn\":\"SDK::Endpoint\",\"required\":false,\"type\":\"String\"}},\"Region\":{{\"builtIn\":\"AWS::Region\",\"documentation\":\"The region \\u00e9 {{x}}\",\"required\":false,\"type\":\"String\"}}}},\"rules\":[{{\"conditions\":[{{\"argv\":[{{\"ref\":\"Endpoint\"}}],\"fn\":\"isSet\"}}],\"endpoint\":{{\"headers\":{{}},\"properties\":{{}},\"url\":{{\"ref\":\"Endpoint\"}}}},\"type\":\"endpoint\"}},{{\"conditions\":[],\"endpoint\":{{\"headers\":{{}},\"properties\":{{}},\"url\":\"https://weather.{{Region}}.amazonaws.com\"}},\"type\":\"endpoint\"}}],\"version\":\"1.0\"}}"
+private const RULES: str = "{{\"parameters\":{{\"Endpoint\":{{\"builtIn\":\"SDK::Endpoint\",\"required\":false,\"type\":\"String\"}},\"Region\":{{\"builtIn\":\"AWS::Region\",\"documentation\":\"The region \\u00e9 {{x}}\",\"required\":false,\"type\":\"String\"}}}},\"rules\":[{{\"conditions\":[{{\"argv\":[{{\"ref\":\"Endpoint\"}}],\"fn\":\"isSet\"}}],\"endpoint\":{{\"headers\":{{}},\"properties\":{{}},\"url\":{{\"ref\":\"Endpoint\"}}}},\"type\":\"endpoint\"}},{{\"conditions\":[],\"endpoint\":{{\"headers\":{{}},\"properties\":{{}},\"url\":\"https://weather.{{Region}}.amazonaws.com\"}},\"type\":\"endpoint\"}}],\"version\":\"1.0\"}}"

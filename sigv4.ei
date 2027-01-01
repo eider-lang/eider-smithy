@@ -10,18 +10,18 @@ import std.time
 import crypto
 import http
 
-pub const ALGORITHM: str = "AWS4-HMAC-SHA256"
+const ALGORITHM: str = "AWS4-HMAC-SHA256"
 
-fn is_unreserved(c: u8) -> bool { bytes.is_alpha(c) || bytes.is_digit(c) || c == 45 || c == 46 || c == 95 || c == 126 }
+private fn is_unreserved(c: u8) -> bool { bytes.is_alpha(c) || bytes.is_digit(c) || c == 45 || c == 46 || c == 95 || c == 126 }
 
-fn hex_digit(n: u8) -> u8 {
+private fn hex_digit(n: u8) -> u8 {
     if n < 10 { return 48 + n }
     55 + n
 }
 
 /// RFC 3986 percent-encoding of everything but the unreserved characters (and `/` with
 /// `keep_slash`), in upper-case hex.
-pub fn uri_encode(s: List[u8], keep_slash: bool) -> List[u8] {
+fn uri_encode(s: List[u8], keep_slash: bool) -> List[u8] {
     let mut out: List[u8] = List.new()
     for c in s {
         if is_unreserved(c) || (keep_slash && c == 47) {
@@ -35,7 +35,7 @@ pub fn uri_encode(s: List[u8], keep_slash: bool) -> List[u8] {
     out
 }
 
-fn hex_val(c: u8) -> i32 {
+private fn hex_val(c: u8) -> i32 {
     if c >= 48 && c <= 57 { return (c - 48) as i32 }
     if c >= 97 && c <= 102 { return (c - 87) as i32 }
     if c >= 65 && c <= 70 { return (c - 55) as i32 }
@@ -43,7 +43,7 @@ fn hex_val(c: u8) -> i32 {
 }
 
 /// Percent-decoding; a `%` not followed by two hex digits stays as it is. `+` is not a space.
-pub fn uri_decode(s: List[u8]) -> List[u8] {
+fn uri_decode(s: List[u8]) -> List[u8] {
     let mut out: List[u8] = List.new()
     let mut i: usize = 0
     while i < s.len() {
@@ -58,7 +58,7 @@ pub fn uri_decode(s: List[u8]) -> List[u8] {
     out
 }
 
-fn canonical_path(path: List[u8]) -> List[u8] {
+private fn canonical_path(path: List[u8]) -> List[u8] {
     let mut kept: List[List[u8]] = List.new()
     for seg in bytes.split(path, 47) {
         if seg.len() == 0 || bytes.eq(seg, sys.lit(".")) { continue }
@@ -76,9 +76,9 @@ fn canonical_path(path: List[u8]) -> List[u8] {
     uri_encode(out, true)
 }
 
-type Pair = { key: List[u8], value: List[u8] }
+private type Pair = { key: List[u8], value: List[u8] }
 
-fn order(a: Pair, b: Pair) -> Ordering {
+private fn order(a: Pair, b: Pair) -> Ordering {
     let k = bytes.compare(a.key, b.key)
     if k < 0 { return Less }
     if k > 0 { return Greater }
@@ -88,14 +88,14 @@ fn order(a: Pair, b: Pair) -> Ordering {
     Equal
 }
 
-fn order_names(a: Pair, b: Pair) -> Ordering {
+private fn order_names(a: Pair, b: Pair) -> Ordering {
     let k = bytes.compare(a.key, b.key)
     if k < 0 { return Less }
     if k > 0 { return Greater }
     Equal
 }
 
-fn canonical_query(query: List[u8]) -> List[u8] {
+private fn canonical_query(query: List[u8]) -> List[u8] {
     let mut ps: List[Pair] = List.new()
     for part in bytes.split(query, 38) {
         if part.len() == 0 { continue }
@@ -116,7 +116,7 @@ fn canonical_query(query: List[u8]) -> List[u8] {
 }
 
 /// A header name in lower case.
-pub fn lower(s: List[u8]) -> List[u8] {
+fn lower(s: List[u8]) -> List[u8] {
     let mut out: List[u8] = List.new()
     for c in s {
         if c >= 65 && c <= 90 { out.push(c + 32) } else { out.push(c) }
@@ -125,7 +125,7 @@ pub fn lower(s: List[u8]) -> List[u8] {
 }
 
 // trimmed, with each inner run of white space folded to one space
-fn folded(v: List[u8]) -> List[u8] {
+private fn folded(v: List[u8]) -> List[u8] {
     let mut out: List[u8] = List.new()
     let mut pending = false
     for c in v {
@@ -142,15 +142,15 @@ fn folded(v: List[u8]) -> List[u8] {
 
 /// What is signed: the request as sent (`query` without the `?`), the headers that the
 /// signature covers, and the hex SHA-256 of the body.
-pub type Request = { method: List[u8], path: List[u8], query: List[u8], headers: List[http.Header], payload_hash: List[u8] }
+type Request = { method: List[u8], path: List[u8], query: List[u8], headers: List[http.Header], payload_hash: List[u8] }
 
 /// The `SignedHeaders` list of `hs`: lower-case names, sorted, `;` between.
-pub fn signed_names(hs: List[http.Header]) -> List[u8] {
+fn signed_names(hs: List[http.Header]) -> List[u8] {
     let (_, names) = canonical_headers(hs)
     names
 }
 
-fn canonical_headers(hs: List[http.Header]) -> (List[u8], List[u8]) {
+private fn canonical_headers(hs: List[http.Header]) -> (List[u8], List[u8]) {
     let mut all: List[Pair] = List.new()
     for h in hs { all.push(Pair(lower(h.name), folded(h.value))) }
     // stable: repeated headers keep their order
@@ -177,12 +177,12 @@ fn canonical_headers(hs: List[http.Header]) -> (List[u8], List[u8]) {
     (canon, names)
 }
 
-fn line(inout out: List[u8], x: List[u8]) {
+private fn line(inout out: List[u8], x: List[u8]) {
     bytes.append(inout out, x)
     out.push(10)
 }
 
-fn hmac(key: List[u8], msg: List[u8]) -> List[u8] {
+private fn hmac(key: List[u8], msg: List[u8]) -> List[u8] {
     match crypto.hmac(crypto.hmac_key(crypto.Sha256, key), msg) {
         Ok(t) => t.bytes
         Err(_) => panic("smithy.sigv4: HMAC-SHA-256 failed")
@@ -190,10 +190,10 @@ fn hmac(key: List[u8], msg: List[u8]) -> List[u8] {
 }
 
 /// The hex SHA-256 of a body.
-pub fn hash(body: List[u8]) -> List[u8] { encoding.hex(crypto.sha256(body)).bytes() }
+fn hash(body: List[u8]) -> List[u8] { encoding.hex(crypto.sha256(body)).bytes() }
 
 /// `date/region/service/aws4_request`.
-pub fn scope(date: List[u8], region: List[u8], service: List[u8]) -> List[u8] {
+fn scope(date: List[u8], region: List[u8], service: List[u8]) -> List[u8] {
     let mut s = date.copy()
     s.push(47)
     bytes.append(inout s, region)
@@ -204,7 +204,7 @@ pub fn scope(date: List[u8], region: List[u8], service: List[u8]) -> List[u8] {
 }
 
 /// The signature (hex) of `req` at `stamp` (`YYYYMMDD'T'HHMMSS'Z'`).
-pub fn signature(req: Request, secret: List[u8], stamp: List[u8], region: List[u8], service: List[u8]) -> List[u8] {
+fn signature(req: Request, secret: List[u8], stamp: List[u8], region: List[u8], service: List[u8]) -> List[u8] {
     let (canon, names) = canonical_headers(req.headers)
     let mut cr: List[u8] = List.new()
     line(inout cr, req.method)
@@ -225,13 +225,13 @@ pub fn signature(req: Request, secret: List[u8], stamp: List[u8], region: List[u
     encoding.hex(hmac(key, sts)).bytes()
 }
 
-fn two(inout out: List[u8], n: i64) {
+private fn two(inout out: List[u8], n: i64) {
     out.push((48 + n / 10) as u8)
     out.push((48 + n % 10) as u8)
 }
 
 /// `YYYYMMDD'T'HHMMSS'Z'` in UTC.
-pub fn stamp(t: time.Timestamp) -> List[u8] {
+fn stamp(t: time.Timestamp) -> List[u8] {
     let d = t.utc()
     let mut out: List[u8] = List.new()
     two(inout out, d.year / 100)
@@ -246,7 +246,7 @@ pub fn stamp(t: time.Timestamp) -> List[u8] {
     out
 }
 
-fn digits(s: List[u8], from: usize, n: usize) -> Option[i64] {
+private fn digits(s: List[u8], from: usize, n: usize) -> Option[i64] {
     let mut v: i64 = 0
     for i in from..from + n {
         if !bytes.is_digit(s[i]) { return None }
@@ -256,7 +256,7 @@ fn digits(s: List[u8], from: usize, n: usize) -> Option[i64] {
 }
 
 /// The Unix time of a `stamp`; None when it isn't one.
-pub fn stamp_secs(s: List[u8]) -> Option[i64] {
+fn stamp_secs(s: List[u8]) -> Option[i64] {
     if s.len() != 16 || s[8] != 84 || s[15] != 90 { return None }
     let y = digits(s, 0, 4)?
     let m = digits(s, 4, 2)?

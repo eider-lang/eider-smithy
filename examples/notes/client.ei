@@ -12,16 +12,16 @@ import smithy.codec
 import smithy.rules as endpoints
 import smithy.xml
 /// Where the service is (`http://host:port`, `https://host/base`) and how to reach it.
-pub type Client = { endpoint: String, http: pool.Client, timeout: time.Duration }
+type Client = { endpoint: String, http: pool.Client, timeout: time.Duration }
 
 /// A client for `endpoint` with a 30 second timeout; https trusts the system's roots.
-pub fn new(endpoint: String) -> Result[Client, ioerror.Error] uses fs {
+fn new(endpoint: String) -> Result[Client, ioerror.Error] uses fs {
     let c = if bytes.starts_with(endpoint.bytes(), sys.lit("https:")) { pool.system()? } else { pool.new() }
     Ok(Client(endpoint, c.with_max_redirects(0), time.seconds(30)))
 }
 
 /// Sends `req`; a status of 300 or more is the protocol's error.
-fn transport(c: Client, p: client.Protocol, req: client.Request) -> Result[client.Response, client.Error] uses net, io, clock, threads {
+private fn transport(c: Client, p: client.Protocol, req: client.Request) -> Result[client.Response, client.Error] uses net, io, clock, threads {
     let mut url = c.endpoint.bytes()
     if url.len() > 0 && url[url.len() - 1] == 47 { url = bytes.slice(url, 0, url.len() - 1) }
     // @endpoint's hostPrefix goes before the host
@@ -55,67 +55,67 @@ fn transport(c: Client, p: client.Protocol, req: client.Request) -> Result[clien
     }
 }
 
-fn send(c: Client, req: client.Request) -> Result[client.Response, client.Error] uses net, io, clock, threads {
+private fn send(c: Client, req: client.Request) -> Result[client.Response, client.Error] uses net, io, clock, threads {
     transport(c, client.RestJson1, req)
 }
 
-pub type GetNoteInput = { id: String }
+type GetNoteInput = { id: String }
 
-pub type Content = | Content_text(v: String) | Content_items(v: List[String]) | Content_Unknown(name: String)
+type Content = | Content_text(v: String) | Content_items(v: List[String]) | Content_Unknown(name: String)
 
-pub type Note = { id: String, title: String, stars: Option[i32], tags: Option[List[String]], content: Option[Content] }
+type Note = { id: String, title: String, stars: Option[i32], tags: Option[List[String]], content: Option[Content] }
 
-pub type GetNoteOutput = { note: Note }
+type GetNoteOutput = { note: Note }
 
-pub type ListNotesInput = { tag: Option[String], limit: Option[i32] }
+type ListNotesInput = { tag: Option[String], limit: Option[i32] }
 
-pub type ListNotesOutput = { notes: List[Note] }
+type ListNotesOutput = { notes: List[Note] }
 
-pub type PutNoteInput = { id: String, title: String, stars: Option[i32], tags: Option[List[String]], content: Option[Content], author: Option[String] }
+type PutNoteInput = { id: String, title: String, stars: Option[i32], tags: Option[List[String]], content: Option[Content], author: Option[String] }
 
-pub type PutNoteOutput = { id: String, replaced: Option[bool] }
+type PutNoteOutput = { id: String, replaced: Option[bool] }
 
 /// A GetNoteInput with its required members, the others unset.
-pub fn new_get_note_input(id: String) -> GetNoteInput { GetNoteInput(id) }
+fn new_get_note_input(id: String) -> GetNoteInput { GetNoteInput(id) }
 
-fn zero_GetNoteInput() -> GetNoteInput { GetNoteInput(String.from("")) }
+private fn zero_GetNoteInput() -> GetNoteInput { GetNoteInput(String.from("")) }
 
 /// A Note with its required members, the others unset.
-pub fn new_note(id: String, title: String) -> Note { Note(id, title, None, None, None) }
+fn new_note(id: String, title: String) -> Note { Note(id, title, None, None, None) }
 
-fn zero_Note() -> Note { Note(String.from(""), String.from(""), None, None, None) }
+private fn zero_Note() -> Note { Note(String.from(""), String.from(""), None, None, None) }
 
 /// A GetNoteOutput with its required members, the others unset.
-pub fn new_get_note_output(note: Note) -> GetNoteOutput { GetNoteOutput(note) }
+fn new_get_note_output(note: Note) -> GetNoteOutput { GetNoteOutput(note) }
 
-fn zero_GetNoteOutput() -> GetNoteOutput { GetNoteOutput(zero_Note()) }
+private fn zero_GetNoteOutput() -> GetNoteOutput { GetNoteOutput(zero_Note()) }
 
 /// A ListNotesInput with its required members, the others unset.
-pub fn new_list_notes_input() -> ListNotesInput { ListNotesInput(None, None) }
+fn new_list_notes_input() -> ListNotesInput { ListNotesInput(None, None) }
 
-fn zero_ListNotesInput() -> ListNotesInput { ListNotesInput(None, None) }
+private fn zero_ListNotesInput() -> ListNotesInput { ListNotesInput(None, None) }
 
 /// A ListNotesOutput with its required members, the others unset.
-pub fn new_list_notes_output() -> ListNotesOutput { ListNotesOutput(List.new()) }
+fn new_list_notes_output() -> ListNotesOutput { ListNotesOutput(List.new()) }
 
-fn zero_ListNotesOutput() -> ListNotesOutput { ListNotesOutput(List.new()) }
+private fn zero_ListNotesOutput() -> ListNotesOutput { ListNotesOutput(List.new()) }
 
 /// A PutNoteInput with its required members, the others unset.
-pub fn new_put_note_input(id: String, title: String) -> PutNoteInput { PutNoteInput(id, title, None, None, None, None) }
+fn new_put_note_input(id: String, title: String) -> PutNoteInput { PutNoteInput(id, title, None, None, None, None) }
 
-fn zero_PutNoteInput() -> PutNoteInput { PutNoteInput(String.from(""), String.from(""), None, None, None, None) }
+private fn zero_PutNoteInput() -> PutNoteInput { PutNoteInput(String.from(""), String.from(""), None, None, None, None) }
 
 /// A PutNoteOutput with its required members, the others unset.
-pub fn new_put_note_output(id: String) -> PutNoteOutput { PutNoteOutput(id, None) }
+fn new_put_note_output(id: String) -> PutNoteOutput { PutNoteOutput(id, None) }
 
-fn zero_PutNoteOutput() -> PutNoteOutput { PutNoteOutput(String.from(""), None) }
+private fn zero_PutNoteOutput() -> PutNoteOutput { PutNoteOutput(String.from(""), None) }
 
-fn js_GetNoteInput(inout w: json.Writer, v: GetNoteInput) {
+private fn js_GetNoteInput(inout w: json.Writer, v: GetNoteInput) {
     w.begin_object()
     w.end_object()
 }
 
-fn js_CTags(inout w: json.Writer, v: List[String]) {
+private fn js_CTags(inout w: json.Writer, v: List[String]) {
     w.begin_array()
     for x in v {
         w.string(x.bytes())
@@ -123,7 +123,7 @@ fn js_CTags(inout w: json.Writer, v: List[String]) {
     w.end_array()
 }
 
-fn jd_CTags(d: json.Doc, id: u32) -> List[String] {
+private fn jd_CTags(d: json.Doc, id: u32) -> List[String] {
     let mut out: List[String] = List.new()
     for i in 0..json.len(d, id) {
         let n = json.at(d, id, i).unwrap()
@@ -132,7 +132,7 @@ fn jd_CTags(d: json.Doc, id: u32) -> List[String] {
     out
 }
 
-fn js_Content(inout w: json.Writer, v: Content) {
+private fn js_Content(inout w: json.Writer, v: Content) {
     w.begin_object()
     match v {
         Content_text(x) => {
@@ -148,7 +148,7 @@ fn js_Content(inout w: json.Writer, v: Content) {
     w.end_object()
 }
 
-fn jd_Content(d: json.Doc, id: u32) -> Content {
+private fn jd_Content(d: json.Doc, id: u32) -> Content {
     match codec.member(d, id, "text") {
         Some(n) => return Content_text(codec.j_string(d, n))
         None => {}
@@ -166,7 +166,7 @@ fn jd_Content(d: json.Doc, id: u32) -> Content {
     Content_Unknown(String.from(""))
 }
 
-fn jd_Note(d: json.Doc, id: u32) -> Note {
+private fn jd_Note(d: json.Doc, id: u32) -> Note {
     Note(
         match codec.member(d, id, "id") { Some(n) => codec.j_string(d, n), None => String.from("") },
         match codec.member(d, id, "title") { Some(n) => codec.j_string(d, n), None => String.from("") },
@@ -176,18 +176,18 @@ fn jd_Note(d: json.Doc, id: u32) -> Note {
     )
 }
 
-fn jd_GetNoteOutput(d: json.Doc, id: u32) -> GetNoteOutput {
+private fn jd_GetNoteOutput(d: json.Doc, id: u32) -> GetNoteOutput {
     GetNoteOutput(
         match codec.member(d, id, "note") { Some(n) => jd_Note(d, n), None => zero_Note() }
     )
 }
 
-fn js_ListNotesInput(inout w: json.Writer, v: ListNotesInput) {
+private fn js_ListNotesInput(inout w: json.Writer, v: ListNotesInput) {
     w.begin_object()
     w.end_object()
 }
 
-fn jd_CNoteList(d: json.Doc, id: u32) -> List[Note] {
+private fn jd_CNoteList(d: json.Doc, id: u32) -> List[Note] {
     let mut out: List[Note] = List.new()
     for i in 0..json.len(d, id) {
         let n = json.at(d, id, i).unwrap()
@@ -196,13 +196,13 @@ fn jd_CNoteList(d: json.Doc, id: u32) -> List[Note] {
     out
 }
 
-fn jd_ListNotesOutput(d: json.Doc, id: u32) -> ListNotesOutput {
+private fn jd_ListNotesOutput(d: json.Doc, id: u32) -> ListNotesOutput {
     ListNotesOutput(
         match codec.member(d, id, "notes") { Some(n) => jd_CNoteList(d, n), None => List.new() }
     )
 }
 
-fn js_PutNoteInput(inout w: json.Writer, v: PutNoteInput) {
+private fn js_PutNoteInput(inout w: json.Writer, v: PutNoteInput) {
     w.begin_object()
     w.key(sys.lit("title"))
     w.string(v.title.bytes())
@@ -230,14 +230,14 @@ fn js_PutNoteInput(inout w: json.Writer, v: PutNoteInput) {
     w.end_object()
 }
 
-fn jd_PutNoteOutput(d: json.Doc, id: u32) -> PutNoteOutput {
+private fn jd_PutNoteOutput(d: json.Doc, id: u32) -> PutNoteOutput {
     PutNoteOutput(
         match codec.member(d, id, "id") { Some(n) => codec.j_string(d, n), None => String.from("") },
         match codec.member(d, id, "replaced") { Some(n) => Some(codec.j_bool(d, n)), None => None }
     )
 }
 
-pub fn get_note(c: Client, input: GetNoteInput) -> Result[GetNoteOutput, client.Error] uses net, io, clock, threads, fs {
+fn get_note(c: Client, input: GetNoteInput) -> Result[GetNoteOutput, client.Error] uses net, io, clock, threads, fs {
     let mut req = client.request("GetNote")
     req.method = String.from("GET")
     let mut path = String.from("")
@@ -253,7 +253,7 @@ pub fn get_note(c: Client, input: GetNoteInput) -> Result[GetNoteOutput, client.
     Ok(out)
 }
 
-pub fn list_notes(c: Client, input: ListNotesInput) -> Result[ListNotesOutput, client.Error] uses net, io, clock, threads, fs {
+fn list_notes(c: Client, input: ListNotesInput) -> Result[ListNotesOutput, client.Error] uses net, io, clock, threads, fs {
     let mut req = client.request("ListNotes")
     req.method = String.from("GET")
     let mut path = String.from("")
@@ -277,7 +277,7 @@ pub fn list_notes(c: Client, input: ListNotesInput) -> Result[ListNotesOutput, c
 }
 
 /// Creates or replaces a note.
-pub fn put_note(c: Client, input: PutNoteInput) -> Result[PutNoteOutput, client.Error] uses net, io, clock, threads, fs {
+fn put_note(c: Client, input: PutNoteInput) -> Result[PutNoteOutput, client.Error] uses net, io, clock, threads, fs {
     let mut req = client.request("PutNote")
     req.method = String.from("PUT")
     let mut path = String.from("")
