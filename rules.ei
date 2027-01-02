@@ -12,7 +12,6 @@
 //! truthy unless they yield nothing or `false`, `assign` binds a condition's value, tree
 //! rules are terminal, and a rule set that matches nothing is an error.
 
-import core.sys
 import std.bytes
 import std.regex
 import json
@@ -81,7 +80,7 @@ fn member(v: Value, k: str) -> Value {
     match v {
         Obj(keys, vals) => {
             for i in 0..keys.len() {
-                if bytes.eq(keys[i].bytes(), sys.lit(k)) { return vals[i].copy() }
+                if bytes.eq(keys[i].bytes(), k.bytes()) { return vals[i].copy() }
             }
             Null
         }
@@ -150,7 +149,7 @@ private fn load_parts(text: List[u8]) -> Result[List[Part], String] {
 
 /// Parses a rule set (the JSON of `smithy.rules#endpointRuleSet`), with no partitions table
 /// (`aws.partition` then finds none).
-fn ruleset(text: List[u8]) -> Result[Rules, String] { ruleset_with(text, sys.lit("{{\"partitions\":[]}}")) }
+fn ruleset(text: List[u8]) -> Result[Rules, String] { ruleset_with(text, "{{\"partitions\":[]}}".bytes()) }
 
 /// Parses a rule set with the partitions table `parts_json` (partitions.json's format).
 fn ruleset_with(text: List[u8], parts_json: List[u8]) -> Result[Rules, String] {
@@ -357,44 +356,44 @@ private fn arg_n(a: List[Value], i: usize) -> Value { if i < a.len() { a[i].copy
 private fn call(r: Rules, sc: Scope, f: String, id: u32) -> Result[Value, String] {
     let a = args(r, sc, id)?
     let fb = f.bytes()
-    if bytes.eq(fb, sys.lit("isSet")) {
+    if bytes.eq(fb, "isSet".bytes()) {
         return Ok(Bool(match arg_n(a, 0) { Null => false, _ => true }))
     }
-    if bytes.eq(fb, sys.lit("not")) { return Ok(Bool(!truthy(arg_n(a, 0)))) }
-    if bytes.eq(fb, sys.lit("booleanEquals")) {
+    if bytes.eq(fb, "not".bytes()) { return Ok(Bool(!truthy(arg_n(a, 0)))) }
+    if bytes.eq(fb, "booleanEquals".bytes()) {
         return Ok(Bool(match (as_bool(arg_n(a, 0)), as_bool(arg_n(a, 1))) { (Some(x), Some(y)) => x == y, _ => false }))
     }
-    if bytes.eq(fb, sys.lit("stringEquals")) {
+    if bytes.eq(fb, "stringEquals".bytes()) {
         return Ok(Bool(match (as_str(arg_n(a, 0)), as_str(arg_n(a, 1))) { (Some(x), Some(y)) => x == y, _ => false }))
     }
-    if bytes.eq(fb, sys.lit("getAttr")) {
+    if bytes.eq(fb, "getAttr".bytes()) {
         return Ok(match as_str(arg_n(a, 1)) { Some(p) => get_attr(arg_n(a, 0), p), None => Null })
     }
-    if bytes.eq(fb, sys.lit("substring")) {
+    if bytes.eq(fb, "substring".bytes()) {
         return Ok(match (as_str(arg_n(a, 0)), arg_n(a, 1), arg_n(a, 2), as_bool(arg_n(a, 3))) {
             (Some(x), Int(st), Int(sp), Some(rev)) => substring(x, st, sp, rev)
             _ => Null
         })
     }
-    if bytes.eq(fb, sys.lit("uriEncode")) {
+    if bytes.eq(fb, "uriEncode".bytes()) {
         return Ok(match as_str(arg_n(a, 0)) { Some(x) => Str(uri_encode(x)), None => Null })
     }
-    if bytes.eq(fb, sys.lit("parseURL")) {
+    if bytes.eq(fb, "parseURL".bytes()) {
         return Ok(match as_str(arg_n(a, 0)) { Some(x) => parse_url(x), None => Null })
     }
-    if bytes.eq(fb, sys.lit("isValidHostLabel")) {
+    if bytes.eq(fb, "isValidHostLabel".bytes()) {
         return Ok(Bool(match (as_str(arg_n(a, 0)), as_bool(arg_n(a, 1))) { (Some(x), Some(sub)) => valid_host_label(x.bytes(), sub), _ => false }))
     }
-    if bytes.eq(fb, sys.lit("aws.isVirtualHostableS3Bucket")) {
+    if bytes.eq(fb, "aws.isVirtualHostableS3Bucket".bytes()) {
         return Ok(Bool(match (as_str(arg_n(a, 0)), as_bool(arg_n(a, 1))) { (Some(x), Some(sub)) => virtual_hostable(x.bytes(), sub), _ => false }))
     }
-    if bytes.eq(fb, sys.lit("aws.partition")) {
+    if bytes.eq(fb, "aws.partition".bytes()) {
         return Ok(match as_str(arg_n(a, 0)) { Some(x) => partition(r.parts, x), None => Null })
     }
-    if bytes.eq(fb, sys.lit("aws.parseArn")) {
+    if bytes.eq(fb, "aws.parseArn".bytes()) {
         return Ok(match as_str(arg_n(a, 0)) { Some(x) => parse_arn(x), None => Null })
     }
-    if bytes.eq(fb, sys.lit("coalesce")) {
+    if bytes.eq(fb, "coalesce".bytes()) {
         for v in a {
             match v {
                 Null => {}
@@ -403,10 +402,10 @@ private fn call(r: Rules, sc: Scope, f: String, id: u32) -> Result[Value, String
         }
         return Ok(Null)
     }
-    if bytes.eq(fb, sys.lit("ite")) {
+    if bytes.eq(fb, "ite".bytes()) {
         return Ok(if truthy(arg_n(a, 0)) { arg_n(a, 1) } else { arg_n(a, 2) })
     }
-    if bytes.eq(fb, sys.lit("split")) {
+    if bytes.eq(fb, "split".bytes()) {
         return Ok(match (as_str(arg_n(a, 0)), as_str(arg_n(a, 1)), arg_n(a, 2)) {
             (Some(x), Some(dl), Int(lim)) => split(x, dl, lim)
             _ => Null
@@ -451,7 +450,7 @@ private fn split(x: String, delim: String, limit: i64) -> Value {
 /// `uriEncode`: percent-encodes everything but the unreserved characters.
 fn uri_encode(x: String) -> String {
     let mut out: List[u8] = List.new()
-    let hex = sys.lit("0123456789ABCDEF")
+    let hex = "0123456789ABCDEF".bytes()
     for c in x.bytes() {
         if bytes.is_alpha(c) || bytes.is_digit(c) || c == 45 || c == 46 || c == 95 || c == 126 {
             out.push(c)
@@ -537,12 +536,12 @@ fn virtual_hostable(b: List[u8], allow_subdomains: bool) -> bool {
 /// without a query; Null otherwise.
 fn parse_url(x: String) -> Value {
     let b = x.bytes()
-    let sep = match find(b, sys.lit("://")) {
+    let sep = match find(b, "://".bytes()) {
         Some(k) => k
         None => return Null
     }
     let scheme = bytes.slice(b, 0, sep)
-    if !(bytes.eq(scheme, sys.lit("http")) || bytes.eq(scheme, sys.lit("https"))) { return Null }
+    if !(bytes.eq(scheme, "http".bytes()) || bytes.eq(scheme, "https".bytes())) { return Null }
     let rest = bytes.slice(b, sep + 3, b.len())
     if bytes.find_byte(rest, 63, 0).is_some() || bytes.find_byte(rest, 35, 0).is_some() { return Null }
     let slash = match bytes.find_byte(rest, 47, 0) {
@@ -602,7 +601,7 @@ fn parse_arn(x: String) -> Value {
     }
     if parts.len() < 5 { return Null }
     let resource = bytes.slice(b, start, b.len())
-    if !bytes.eq(parts[0], sys.lit("arn")) || parts[1].len() == 0 || parts[2].len() == 0 || resource.len() == 0 { return Null }
+    if !bytes.eq(parts[0], "arn".bytes()) || parts[1].len() == 0 || parts[2].len() == 0 || resource.len() == 0 { return Null }
     let mut ids: List[Value] = List.new()
     let mut st: usize = 0
     for i in 0..resource.len() {
@@ -643,7 +642,7 @@ private fn partition(parts: List[Part], region: String) -> Value {
         }
     }
     for p in parts {
-        if bytes.eq(p.id.bytes(), sys.lit("aws")) { return p.outputs }
+        if bytes.eq(p.id.bytes(), "aws".bytes()) { return p.outputs }
     }
     Null
 }
@@ -719,13 +718,13 @@ private fn run_rules(r: Rules, sc: Scope, list: u32) -> Outcome {
             Some(x) => json.as_str(r.doc, x).unwrap_or(List.new())
             None => List.new()
         }
-        if bytes.eq(t, sys.lit("endpoint")) {
+        if bytes.eq(t, "endpoint".bytes()) {
             return match json.field(r.doc, rule, "endpoint") {
                 Some(e) => Done(endpoint_of(r, local, e))
                 None => Done(Err(s("an endpoint rule has no endpoint")))
             }
         }
-        if bytes.eq(t, sys.lit("error")) {
+        if bytes.eq(t, "error".bytes()) {
             return match json.field(r.doc, rule, "error") {
                 Some(e) => match eval(r, local, e) {
                     Ok(Str(m)) => Done(Err(m))
@@ -735,7 +734,7 @@ private fn run_rules(r: Rules, sc: Scope, list: u32) -> Outcome {
                 None => Done(Err(s("an error rule has no message")))
             }
         }
-        if bytes.eq(t, sys.lit("tree")) {
+        if bytes.eq(t, "tree".bytes()) {
             return match json.field(r.doc, rule, "rules") {
                 Some(sub) => match run_rules(r, local, sub) {
                     NoMatch => Done(Err(s("no endpoint rule matched in a tree rule")))
@@ -780,8 +779,8 @@ fn to_json(v: Value) -> String {
 
 private fn write_value(inout out: List[u8], v: Value) {
     match v {
-        Null => bytes.append(inout out, sys.lit("null"))
-        Bool(b) => bytes.append(inout out, if b { sys.lit("true") } else { sys.lit("false") })
+        Null => bytes.append(inout out, "null".bytes())
+        Bool(b) => bytes.append(inout out, if b { "true".bytes() } else { "false".bytes() })
         Int(n) => bytes.append(inout out, bytes.from_i64(n))
         Str(x) => json.quote_into(inout out, x.bytes())
         Arr(items) => {

@@ -1,7 +1,6 @@
 // Authentication end to end: the generated client's credentials against the generated server
 // over a loopback connection, then requests built by hand that must be refused.
 
-import core.sys
 import std.bytes
 import std.io
 import std.net
@@ -54,8 +53,8 @@ fn sign(label: str, c: client.Client) uses net, io, clock, threads, fs {
 }
 
 fn jwt_token(issuer: str, audience: str, expires: i64, secret: List[u8]) -> String uses io, clock {
-    let claims = jwt.claims().str("sub", sys.lit("zoe")).str("iss", sys.lit(issuer)).str("aud", sys.lit(audience)).int("exp", time.unix_seconds() + expires)
-    String.from_bytes(jwt.sign(jwt.HS256, jwt.SecretKey(secret), sys.lit("k1"), claims.json()).unwrap()).unwrap()
+    let claims = jwt.claims().str("sub", "zoe".bytes()).str("iss", issuer.bytes()).str("aud", audience.bytes()).int("exp", time.unix_seconds() + expires)
+    String.from_bytes(jwt.sign(jwt.HS256, jwt.SecretKey(secret), "k1".bytes(), claims.json()).unwrap()).unwrap()
 }
 
 fn good_token() -> String uses io, clock { jwt_token("https://issuer.example", "vault", 600, store.jwt_secret()) }
@@ -75,7 +74,7 @@ fn calls(port: i32) uses net, io, clock, threads, fs {
     who("expired", c.with_bearer(jwt_token("https://issuer.example", "vault", -600, store.jwt_secret())))
     who("another issuer", c.with_bearer(jwt_token("https://evil.example", "vault", 600, store.jwt_secret())))
     who("another audience", c.with_bearer(jwt_token("https://issuer.example", "other", 600, store.jwt_secret())))
-    who("another key", c.with_bearer(jwt_token("https://issuer.example", "vault", 600, sys.lit("not the secret, but long enough."))))
+    who("another key", c.with_bearer(jwt_token("https://issuer.example", "vault", 600, "not the secret, but long enough.".bytes())))
     who("a token that may not", c.with_bearer(s("read-only-token")))
     who("an API key", c.with_api_key(s("key-123")))
     who("a wrong API key", c.with_api_key(s("key-124")))
@@ -107,7 +106,7 @@ fn calls(port: i32) uses net, io, clock, threads, fs {
 // ------------------------------------------------------------------ by hand
 
 fn send(h: http.Handler, label: str, method: str, target: str, headers: List[http.Header]) uses io, net, clock, threads, fs {
-    let mut req = http.request(method, sys.lit(target))
+    let mut req = http.request(method, target.bytes())
     req.headers = headers
     let r = h(req)
     show(label, r)
@@ -123,13 +122,13 @@ fn show(label: str, r: http.Response) uses io {
     }
 }
 
-fn hdr(name: str, value: str) -> http.Header { http.Header(sys.lit(name), sys.lit(value)) }
+fn hdr(name: str, value: str) -> http.Header { http.Header(name.bytes(), value.bytes()) }
 
 fn by_hand() uses io, net, clock, threads, fs {
     let h = server.handler(store.Store(s("hi")), store.verifiers(List.new()))
-    let mut bearer = sys.lit("Bearer ")
+    let mut bearer = "Bearer ".bytes()
     bytes.append(inout bearer, good_token().bytes())
-    let good = http.Header(sys.lit("Authorization"), bearer)
+    let good = http.Header("Authorization".bytes(), bearer)
     send(h, "lower-case scheme", "GET", "/me", List[hdr("authorization", "bearer nonsense")])
     send(h, "no token", "GET", "/me", List[hdr("Authorization", "Bearer")])
     send(h, "two Authorization headers", "GET", "/me", List[good.copy(), good.copy()])
@@ -147,52 +146,52 @@ fn by_hand() uses io, net, clock, threads, fs {
     send(h, "greet, another parameter", "GET", "/greet?page=2", List.new())
     send(h, "no such operation", "GET", "/nothing", List[good.copy()])
     // input is not read before the caller is known
-    let mut req = http.request("POST", sys.lit("/sign/x"))
-    req.body = sys.lit("not JSON")
+    let mut req = http.request("POST", "/sign/x".bytes())
+    req.body = "not JSON".bytes()
     show("unsigned, unreadable body", h(req))
 }
 
 // a request signed `age` seconds ago, for tampering with
 fn signed(body: str, age: i64) -> http.Request uses clock {
-    let creds = authn.SigV4Credentials(sys.lit("AKIDEXAMPLE"), sys.lit("long-secret"), List.new(), sys.lit("eu-west-1"))
+    let creds = authn.SigV4Credentials("AKIDEXAMPLE".bytes(), "long-secret".bytes(), List.new(), "eu-west-1".bytes())
     let mut headers: List[http.Header] = List[hdr("Content-Type", "application/json"), hdr("X-Amz-Meta", "one")]
     let stamp = sigv4.stamp(time.unix(time.unix_seconds() - age))
-    authn.sign(creds, sys.lit("vault"), sys.lit("POST"), sys.lit("http://vault.example/sign/x?v=1"), inout headers, sys.lit(body), stamp)
-    let mut req = http.request("POST", sys.lit("/sign/x?v=1"))
+    authn.sign(creds, "vault".bytes(), "POST".bytes(), "http://vault.example/sign/x?v=1".bytes(), inout headers, body.bytes(), stamp)
+    let mut req = http.request("POST", "/sign/x?v=1".bytes())
     headers.push(hdr("Host", "vault.example"))
     req.headers = headers
-    req.body = sys.lit(body)
+    req.body = body.bytes()
     req
 }
 
 // as `signed`, at `target` and with more headers
 fn signed_with(body: str, target: str, more: List[http.Header]) -> http.Request uses clock {
-    let creds = authn.SigV4Credentials(sys.lit("AKIDEXAMPLE"), sys.lit("long-secret"), List.new(), sys.lit("eu-west-1"))
+    let creds = authn.SigV4Credentials("AKIDEXAMPLE".bytes(), "long-secret".bytes(), List.new(), "eu-west-1".bytes())
     let mut headers: List[http.Header] = List[hdr("Content-Type", "application/json")]
     for x in more { headers.push(x.copy()) }
-    let mut url = sys.lit("http://vault.example")
-    bytes.append(inout url, sys.lit(target))
-    authn.sign(creds, sys.lit("vault"), sys.lit("POST"), url, inout headers, sys.lit(body), sigv4.stamp(time.now_utc()))
-    let mut req = http.request("POST", sys.lit(target))
+    let mut url = "http://vault.example".bytes()
+    bytes.append(inout url, target.bytes())
+    authn.sign(creds, "vault".bytes(), "POST".bytes(), url, inout headers, body.bytes(), sigv4.stamp(time.now_utc()))
+    let mut req = http.request("POST", target.bytes())
     headers.push(hdr("Host", "vault.example"))
     req.headers = headers
-    req.body = sys.lit(body)
+    req.body = body.bytes()
     req
 }
 
 // as `signed_with`, at a target built at run time
 fn signed_to(target: String) -> http.Request uses clock {
-    let creds = authn.SigV4Credentials(sys.lit("AKIDEXAMPLE"), sys.lit("long-secret"), List.new(), sys.lit("eu-west-1"))
+    let creds = authn.SigV4Credentials("AKIDEXAMPLE".bytes(), "long-secret".bytes(), List.new(), "eu-west-1".bytes())
     let mut headers: List[http.Header] = List[hdr("Content-Type", "application/json")]
-    let mut url = sys.lit("http://vault.example")
+    let mut url = "http://vault.example".bytes()
     bytes.append(inout url, target.bytes())
-    authn.sign(creds, sys.lit("vault"), sys.lit("POST"), url, inout headers, sys.lit("{{}}"), sigv4.stamp(time.now_utc()))
-    let mut req = http.request("POST", sys.lit("/sign/x"))
+    authn.sign(creds, "vault".bytes(), "POST".bytes(), url, inout headers, "{{}}".bytes(), sigv4.stamp(time.now_utc()))
+    let mut req = http.request("POST", "/sign/x".bytes())
     let q = bytes.find_byte(target.bytes(), 63, 0).unwrap()
     req.query = bytes.slice(target.bytes(), q + 1, target.len())
     headers.push(hdr("Host", "vault.example"))
     req.headers = headers
-    req.body = sys.lit("{{}}")
+    req.body = "{{}}".bytes()
     req
 }
 
@@ -215,14 +214,14 @@ fn tampered() uses io, net, clock, threads, fs {
     show("signed 6 minutes ago", h(signed(body, 360)))
     show("signed 6 minutes ahead", h(signed(body, -360)))
     let mut x = signed(body, 0)
-    x.body = sys.lit(r#"{"note":"b"}"#)
+    x.body = (r#"{"note":"b"}"#).bytes()
     show("another body", h(x))
     let mut y = signed(body, 0)
-    y.path = sys.lit("/sign/y")
-    y.target = sys.lit("/sign/y?v=1")
+    y.path = "/sign/y".bytes()
+    y.target = "/sign/y?v=1".bytes()
     show("another path", h(y))
     let mut z = signed(body, 0)
-    z.query = sys.lit("v=2")
+    z.query = "v=2".bytes()
     show("another query", h(z))
     show("another host", h(replace(signed(body, 0), "Host", "other.example")))
     show("another signed header", h(replace(signed(body, 0), "X-Amz-Meta", "two")))
@@ -251,7 +250,7 @@ fn tampered() uses io, net, clock, threads, fs {
     // the order of a repeated parameter isn't signed
     let mut twice = signed_with(body, "/sign/x?v=1&v=2", List.new())
     show("a repeated parameter", h(twice))
-    twice.query = sys.lit("v=2&v=1")
+    twice.query = "v=2&v=1".bytes()
     show("a repeated parameter, reordered", h(twice))
     // an input header the transport would not otherwise need signed
     show("a signed user agent", h(signed_with(body, "/sign/x?v=1", List[hdr("User-Agent", "vault-cli")])))
@@ -259,7 +258,7 @@ fn tampered() uses io, net, clock, threads, fs {
     // the same signature, another spelling of the path
     for path in ["/sign/./x", "/sign/y/../x", "//sign/x", "/sign//x"] {
         let mut p = signed(body, 0)
-        p.path = sys.lit(path)
+        p.path = path.bytes()
         show(path, h(p))
     }
 }
@@ -275,13 +274,13 @@ fn verdict(label: str, r: Result[authn.Caller, authn.Refusal]) uses io {
 
 // the checks no operation of the vault can reach
 fn direct() uses io, clock {
-    let mut prefixed = http.request("GET", sys.lit("/x"))
+    let mut prefixed = http.request("GET", "/x".bytes())
     prefixed.headers = List[hdr("X-Api-Key", "Wrong key-123")]
     verdict("optional, a key with the wrong prefix", authn.unclaimed(prefixed, true, false, "X-Api-Key", "ApiKey"))
-    let cased = http.request("GET", sys.lit("/x?api_Key=nonsense"))
+    let cased = http.request("GET", "/x?api_Key=nonsense".bytes())
     verdict("optional, a query key in another case", authn.unclaimed(cased, true, true, "api_key", "ApiKey"))
     let v = authn.sigv4_verifier(s("eu-west-1"), List[s("vault.example")], |id: List[u8]| -> Option[authn.SigV4Key] {
-        Some(authn.SigV4Key(sys.lit("long-secret"), List.new(), sys.lit("signer")))
+        Some(authn.SigV4Key("long-secret".bytes(), List.new(), "signer".bytes()))
     })
     let none: List[String] = List.new()
     let agent: List[String] = List[s("User-Agent")]
@@ -305,11 +304,11 @@ fn direct() uses io, clock {
 // AWS's published SigV4 test suite: get-vanilla and get-vanilla-query-order-key-case
 fn vectors() uses io {
     for query in ["", "Param2=value2&Param1=value1"] {
-        let req = sigv4.Request(sys.lit("GET"), sys.lit("/"), sys.lit(query), List[hdr("host", "example.amazonaws.com"), hdr("x-amz-date", "20150830T123600Z")], sigv4.hash(List.new()))
-        let sig = sigv4.signature(req, sys.lit("wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY"), sys.lit("20150830T123600Z"), sys.lit("us-east-1"), sys.lit("service"))
+        let req = sigv4.Request("GET".bytes(), "/".bytes(), query.bytes(), List[hdr("host", "example.amazonaws.com"), hdr("x-amz-date", "20150830T123600Z")], sigv4.hash(List.new()))
+        let sig = sigv4.signature(req, "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY".bytes(), "20150830T123600Z".bytes(), "us-east-1".bytes(), "service".bytes())
         say("vector", String.from_bytes(sig).unwrap())
     }
-    let secs = sigv4.stamp_secs(sys.lit("20150830T123600Z")).unwrap_or(0)
+    let secs = sigv4.stamp_secs("20150830T123600Z".bytes()).unwrap_or(0)
     say("stamp", "{secs}")
 }
 

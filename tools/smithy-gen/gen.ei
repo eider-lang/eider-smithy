@@ -11,7 +11,6 @@
 //! This began as a port of eider-aws's Python generator (scripts/codegen.py, since removed):
 //! the comments on the functions below that name it say which of its methods they follow.
 
-import core.sys
 import std.bytes
 import std.sort
 import std.utf8
@@ -223,7 +222,7 @@ fn local(sid: String) -> String {
     }
 }
 
-private fn is_prelude(sid: String) -> bool { bytes.starts_with(sid.bytes(), sys.lit("smithy.api#")) }
+private fn is_prelude(sid: String) -> bool { bytes.starts_with(sid.bytes(), "smithy.api#".bytes()) }
 
 // Python's str.isspace (and so `\s` in a str pattern)
 private fn py_space(c: u32) -> bool {
@@ -321,7 +320,7 @@ fn doc_line(text: Option[String]) -> Option[String] {
 }
 
 private fn hex4(inout out: List[u8], v: u32) {
-    let digits = sys.lit("0123456789abcdef")
+    let digits = "0123456789abcdef".bytes()
     out.push(digits[((v >> 12) & 15) as usize])
     out.push(digits[((v >> 8) & 15) as usize])
     out.push(digits[((v >> 4) & 15) as usize])
@@ -445,7 +444,7 @@ private fn trait_name_or(g: Gen, traits: List[model.Trait], id: str, dflt: str) 
 private fn prelude_kind(l: String) -> String {
     let b = l.bytes()
     let mut x = l.copy()
-    if bytes.starts_with(b, sys.lit("Primitive")) { x = txt(bytes.slice(b, 9, b.len())) }
+    if bytes.starts_with(b, "Primitive".bytes()) { x = txt(bytes.slice(b, 9, b.len())) }
     if is(x, "Blob") { return s("blob") }
     if is(x, "Boolean") { return s("boolean") }
     if is(x, "String") { return s("string") }
@@ -918,7 +917,7 @@ fn streams(g: Gen) -> bool {
 /// `<operation>Stream` (the operation's own name when it ends so), or with a `_` more where a
 /// shape has that name.
 private fn stream_name(g: Gen, oname: String) -> String {
-    let mut n = if bytes.ends_with(oname.bytes(), sys.lit("Stream")) { oname.copy() } else { "{oname}Stream" }
+    let mut n = if bytes.ends_with(oname.bytes(), "Stream".bytes()) { oname.copy() } else { "{oname}Stream" }
     let mut taken = true
     while taken {
         taken = false
@@ -1006,19 +1005,19 @@ fn default_expr(g: Gen, sid: String, n: u32) -> String {
     if is_float(k.copy()) {
         if str_node(d, n).is_some() {
             let lit = ei_str(text)
-            return "codec.parse_f64(sys.lit({lit}))"
+            return "codec.parse_f64({lit}.bytes())"
         }
         if bytes.find_byte(text.bytes(), 46, 0).is_some() || bytes.find_byte(text.bytes(), 101, 0).is_some() { return text }
         return "{text}.0"
     }
     if is(k.copy(), "blob") {
         let lit = ei_str(text)
-        return "codec.parse_blob(sys.lit({lit}))"
+        return "codec.parse_blob({lit}.bytes())"
     }
     if is(k.copy(), "timestamp") {
         if str_node(d, n).is_none() && bytes.find_byte(text.bytes(), 46, 0).is_none() { return "time.unix({text})" }
         let lit = ei_str(text)
-        return "codec.parse_ts(sys.lit({lit})).unwrap_or(time.unix(0))"
+        return "codec.parse_ts({lit}.bytes()).unwrap_or(time.unix(0))"
     }
     zero(g, sid)
 }
@@ -1266,22 +1265,22 @@ fn emit_json(g: Gen, inout o: String) {
                     let key = ei_str(json_name(g, mem.copy()))
                     let mode = field_mode(g, sid.copy(), mem.copy())
                     if mode == PLAIN || (mode == COLL && (required(mem.copy()) || default_of(g, sid.copy(), mem.copy()).is_some())) {
-                        ws(inout o, "    w.key(sys.lit({key}))")
+                        ws(inout o, "    w.key({key}.bytes())")
                         js_value(g, inout o, f, mem.target.copy(), mem.traits.copy(), 1)
                     } else if mode == COLL {
                         ws(inout o, "    if {f}.len() > 0 {{")
-                        ws(inout o, "        w.key(sys.lit({key}))")
+                        ws(inout o, "        w.key({key}.bytes())")
                         js_value(g, inout o, f, mem.target.copy(), mem.traits.copy(), 2)
                         w(inout o, r#"    }"#)
                     } else if mode == BOX {
                         ws(inout o, "    for x in {f} {{")
-                        ws(inout o, "        w.key(sys.lit({key}))")
+                        ws(inout o, "        w.key({key}.bytes())")
                         js_value(g, inout o, s("x"), mem.target.copy(), mem.traits.copy(), 2)
                         w(inout o, r#"    }"#)
                     } else {
                         ws(inout o, "    match {f} {{")
                         w(inout o, r#"        Some(x) => {"#)
-                        ws(inout o, "            w.key(sys.lit({key}))")
+                        ws(inout o, "            w.key({key}.bytes())")
                         js_value(g, inout o, s("x"), mem.target.copy(), mem.traits.copy(), 3)
                         w(inout o, r#"        }"#)
                         w(inout o, r#"        None => {}"#)
@@ -1323,14 +1322,14 @@ fn emit_json(g: Gen, inout o: String) {
                     let key = ei_str(json_name(g, mem.copy()))
                     if unit_variant(g, sid.copy(), mem.copy()) {
                         ws(inout o, "        {name}_{mem.name} => {{")
-                        ws(inout o, "            w.key(sys.lit({key}))")
+                        ws(inout o, "            w.key({key}.bytes())")
                         w(inout o, "            w.begin_object()")
                         w(inout o, "            w.end_object()")
                         w(inout o, r#"        }"#)
                         continue
                     }
                     ws(inout o, "        {name}_{mem.name}(x) => {{")
-                    ws(inout o, "            w.key(sys.lit({key}))")
+                    ws(inout o, "            w.key({key}.bytes())")
                     if is_boxed(g, sid.copy(), mem.name.copy()) {
                         w(inout o, r#"            for y in x {"#)
                         js_value(g, inout o, s("y"), mem.target.copy(), mem.traits.copy(), 4)
@@ -1796,9 +1795,9 @@ private fn xs_value(g: Gen, inout o: String, name_expr: String, expr: String, si
         return
     }
     if is_aggr(k.copy()) {
-        ws(inout o, "{p}xml.start(inout xw, sys.lit({name_expr}))")
+        ws(inout o, "{p}xml.start(inout xw, {name_expr}.bytes())")
         match ns {
-            Some((a, u)) => ws(inout o, "{p}xml.attr_put(inout xw, sys.lit({ei_str(a)}), sys.lit({ei_str(u)}))")
+            Some((a, u)) => ws(inout o, "{p}xml.attr_put(inout xw, {ei_str(a)}.bytes(), {ei_str(u)}.bytes())")
             None => {}
         }
         ws(inout o, "{p}xs_{type_name(g, sid)}(inout xw, {expr})")
@@ -1825,19 +1824,19 @@ private fn xs_value(g: Gen, inout o: String, name_expr: String, expr: String, si
     match ns {
         Some((a, u)) => {
             // the same text, in an element that carries the namespace
-            ws(inout o, "{p}xml.start(inout xw, sys.lit({name_expr}))")
-            ws(inout o, "{p}xml.attr_put(inout xw, sys.lit({ei_str(a)}), sys.lit({ei_str(u)}))")
+            ws(inout o, "{p}xml.start(inout xw, {name_expr}.bytes())")
+            ws(inout o, "{p}xml.attr_put(inout xw, {ei_str(a)}.bytes(), {ei_str(u)}.bytes())")
             ws(inout o, "{p}xml.text_put(inout xw, {val})")
             ws(inout o, "{p}xml.end(inout xw)")
         }
-        None => ws(inout o, "{p}xml.leaf(inout xw, sys.lit({name_expr}), {val})")
+        None => ws(inout o, "{p}xml.leaf(inout xw, {name_expr}.bytes(), {val})")
     }
 }
 
 private fn xs_open(inout o: String) {
     w(inout o, r#"    if !flat {"#)
-    w(inout o, r#"        xml.start(inout xw, sys.lit(name))"#)
-    w(inout o, r#"        if nsk != "" { xml.attr_put(inout xw, sys.lit(nsk), sys.lit(nsv)) }"#)
+    w(inout o, r#"        xml.start(inout xw, name.bytes())"#)
+    w(inout o, r#"        if nsk != "" { xml.attr_put(inout xw, nsk.bytes(), nsv.bytes()) }"#)
     w(inout o, r#"    }"#)
 }
 
@@ -1855,11 +1854,11 @@ private fn emit_xml_ser(g: Gen, inout o: String) {
                 let an = ei_str(xml_name(g, mem.copy()))
                 if field_mode(g, sid.copy(), mem.copy()) == OPT {
                     ws(inout o, "    match {fld} {{")
-                    ws(inout o, "        Some(a) => xml.attr_put(inout xw, sys.lit({an}), a.bytes())")
+                    ws(inout o, "        Some(a) => xml.attr_put(inout xw, {an}.bytes(), a.bytes())")
                     w(inout o, r#"        None => {}"#)
                     w(inout o, r#"    }"#)
                 } else {
-                    ws(inout o, "    xml.attr_put(inout xw, sys.lit({an}), {fld}.bytes())")
+                    ws(inout o, "    xml.attr_put(inout xw, {an}.bytes(), {fld}.bytes())")
                 }
             }
             for mem in members(g, sid.copy()) {
@@ -1896,7 +1895,7 @@ private fn emit_xml_ser(g: Gen, inout o: String) {
                 let nm = ei_str(xml_name(g, mem.copy()))
                 if unit_variant(g, sid.copy(), mem.copy()) {
                     ws(inout o, "        {name}_{mem.name} => {{")
-                    ws(inout o, "            xml.start(inout xw, sys.lit({nm}))")
+                    ws(inout o, "            xml.start(inout xw, {nm}.bytes())")
                     w(inout o, "            xml.end(inout xw)")
                     w(inout o, r#"        }"#)
                     continue
@@ -1941,12 +1940,12 @@ private fn emit_xml_ser(g: Gen, inout o: String) {
             ws(inout o, "private fn xs_{fname}(inout xw: xml.Writer, name: str, v: Map[String, {vt}], flat: bool, nsk: str, nsv: str) {{")
             xs_open(inout o)
             w(inout o, r#"    for (k, y) in codec.by_key(v.entries()) {"#)
-            w(inout o, r#"        xml.start(inout xw, sys.lit(if flat { name } else { "entry" }))"#)
+            w(inout o, r#"        xml.start(inout xw, if flat { name.bytes() } else { "entry".bytes() })"#)
             let key = part(g, sid.copy(), "key")
             if ns_of(g, key.traits.copy()).is_some() {
                 xs_value(g, inout o, kn.copy(), s("k"), key.target.copy(), key.traits.copy(), 2)
             } else {
-                ws(inout o, "        xml.leaf(inout xw, sys.lit({kn}), k.bytes())")
+                ws(inout o, "        xml.leaf(inout xw, {kn}.bytes(), k.bytes())")
             }
             xs_value(g, inout o, vn, s("y"), val.target.copy(), val.traits.copy(), 2)
             w(inout o, "        xml.end(inout xw)")
@@ -2015,7 +2014,7 @@ private fn from_text(g: Gen, expr: String, sid: String, inout hl: List[(String, 
         return "String.from_bytes(codec.parse_blob({expr})).unwrap_or(String.from(\"\"))"
     }
     if is_strish(k.copy()) { return "String.from_bytes({expr}).unwrap_or(String.from(\"\"))" }
-    if is(k.copy(), "boolean") { return "bytes.eq({expr}, sys.lit(\"true\"))" }
+    if is(k.copy(), "boolean") { return "bytes.eq({expr}, \"true\".bytes())" }
     if is_int(k.copy()) { return "(codec.parse_i64({expr}) as i32)" }
     if is(k.copy(), "long") { return "codec.parse_i64({expr})" }
     if is_float(k.copy()) { return "codec.parse_f64({expr})" }
@@ -2119,10 +2118,10 @@ private fn emit_rest_input(g: Gen, inout o: String, oid: String, inp: String) {
         None => (uri.copy(), List.new())
     }
     if g.opts.bucket_in_host {
-        if bytes.starts_with(path, sys.lit(r"/{Bucket}")) { path = bytes.slice(path, 9, path.len()) }
-        if path.len() == 0 { path = sys.lit("/") }
+        if bytes.starts_with(path, r"/{Bucket}".bytes()) { path = bytes.slice(path, 9, path.len()) }
+        if path.len() == 0 { path = "/".bytes() }
         if path[0] != 47 {
-            let mut p = sys.lit("/")
+            let mut p = "/".bytes()
             bytes.append(inout p, path)
             path = p
         }
@@ -2255,7 +2254,7 @@ private fn emit_rest_input(g: Gen, inout o: String, oid: String, inp: String) {
                     let cond = join(named, " || ")
                     ws(inout o, "        if {cond} {{ continue }}")
                 }
-                ws(inout o, "        let mut hn = sys.lit({ei_str(pre)})")
+                ws(inout o, "        let mut hn = {ei_str(pre)}.bytes()")
                 w(inout o, "        bytes.append(inout hn, k.bytes())")
                 w(inout o, "        req.headers.push(http.Header(hn, x.bytes()))")
                 w(inout o, r#"    }"#)
@@ -2304,7 +2303,7 @@ private fn emit_rest_input(g: Gen, inout o: String, oid: String, inp: String) {
     match payload {
         Some(mem) => {
             if is_stream(g, mem.target.copy()) {
-                w(inout o, "    req.header(\"Content-Type\", sys.lit(\"application/vnd.amazon.eventstream\"))")
+                w(inout o, "    req.header(\"Content-Type\", \"application/vnd.amazon.eventstream\".bytes())")
                 return
             }
             let fld = "input.{snake(mem.name.copy())}"
@@ -2322,20 +2321,20 @@ private fn emit_rest_input(g: Gen, inout o: String, oid: String, inp: String) {
             if is(k.copy(), "blob") {
                 ws(inout o, "{p}req.body = {v}.copy()")
                 let ct = ei_str(trait_name_or(g, shape_traits(g, t.copy()), "smithy.api#mediaType", "application/octet-stream"))
-                ws(inout o, "{p}if client.header_value(req, \"Content-Type\").is_none() {{ req.header(\"Content-Type\", sys.lit({ct})) }}")
+                ws(inout o, "{p}if client.header_value(req, \"Content-Type\").is_none() {{ req.header(\"Content-Type\", {ct}.bytes()) }}")
             } else if is_str_enum(k.copy()) {
                 ws(inout o, "{p}req.body = {v}.bytes()")
                 let ct = ei_str(trait_name_or(g, shape_traits(g, t.copy()), "smithy.api#mediaType", "text/plain"))
-                ws(inout o, "{p}if client.header_value(req, \"Content-Type\").is_none() {{ req.header(\"Content-Type\", sys.lit({ct})) }}")
+                ws(inout o, "{p}if client.header_value(req, \"Content-Type\").is_none() {{ req.header(\"Content-Type\", {ct}.bytes()) }}")
             } else if is(k.copy(), "document") {
                 ws(inout o, "{p}req.body = {v}.bytes()")
-                ws(inout o, "{p}req.header(\"Content-Type\", sys.lit(\"application/json\"))")
+                ws(inout o, "{p}req.header(\"Content-Type\", \"application/json\".bytes())")
             } else if is_aggr(k.copy()) {
                 if is(g.opts.proto.copy(), "RestJson1") {
                     ws(inout o, "{p}let mut w = json.writer()")
                     ws(inout o, "{p}js_{type_name(g, t.copy())}(inout w, {v})")
                     ws(inout o, "{p}req.body = w.out")
-                    ws(inout o, "{p}req.header(\"Content-Type\", sys.lit(\"application/json\"))")
+                    ws(inout o, "{p}req.header(\"Content-Type\", \"application/json\".bytes())")
                 } else {
                     let root = match trait_str(g, mem.traits.copy(), "smithy.api#xmlName") {
                         Some(x) => x
@@ -2345,7 +2344,7 @@ private fn emit_rest_input(g: Gen, inout o: String, oid: String, inp: String) {
                         }
                     }
                     ws(inout o, "{p}let mut xw = xml.writer()")
-                    ws(inout o, "{p}xml.start(inout xw, sys.lit({ei_str(root)}))")
+                    ws(inout o, "{p}xml.start(inout xw, {ei_str(root)}.bytes())")
                     let ns = match ns_of(g, mem.traits.copy()) {
                         Some(x) => Some(x)
                         None => match ns_of(g, shape_traits(g, t.copy())) {
@@ -2354,13 +2353,13 @@ private fn emit_rest_input(g: Gen, inout o: String, oid: String, inp: String) {
                         }
                     }
                     match ns {
-                        Some((a, u)) => ws(inout o, "{p}xml.attr_put(inout xw, sys.lit({ei_str(a)}), sys.lit({ei_str(u)}))")
+                        Some((a, u)) => ws(inout o, "{p}xml.attr_put(inout xw, {ei_str(a)}.bytes(), {ei_str(u)}.bytes())")
                         None => {}
                     }
                     ws(inout o, "{p}xs_{type_name(g, t.copy())}(inout xw, {v})")
                     ws(inout o, "{p}xml.end(inout xw)")
                     ws(inout o, "{p}req.body = xml.finish(xw).unwrap_or(List.new())")
-                    ws(inout o, "{p}req.header(\"Content-Type\", sys.lit(\"application/xml\"))")
+                    ws(inout o, "{p}req.header(\"Content-Type\", \"application/xml\".bytes())")
                 }
             } else {
                 let tx = text_of(g, v.copy(), t.copy(), mem.traits.copy(), "date-time")
@@ -2371,8 +2370,8 @@ private fn emit_rest_input(g: Gen, inout o: String, oid: String, inp: String) {
                 if is(g.opts.proto.copy(), "RestJson1") && is(k.copy(), "structure") {
                     // an unset structure payload is an empty object
                     w(inout o, r#"        None => {"#)
-                    w(inout o, r#"            req.body = sys.lit("{{}}")"#)
-                    w(inout o, r#"            req.header("Content-Type", sys.lit("application/json"))"#)
+                    w(inout o, r#"            req.body = "{{}}".bytes()"#)
+                    w(inout o, r#"            req.header("Content-Type", "application/json".bytes())"#)
                     w(inout o, r#"        }"#)
                 } else {
                     w(inout o, r#"        None => {}"#)
@@ -2386,26 +2385,26 @@ private fn emit_rest_input(g: Gen, inout o: String, oid: String, inp: String) {
                     w(inout o, "    let mut w = json.writer()")
                     ws(inout o, "    js_{type_name(g, inp.copy())}(inout w, input)")
                     w(inout o, "    req.body = w.out")
-                    w(inout o, "    req.header(\"Content-Type\", sys.lit(\"application/json\"))")
+                    w(inout o, "    req.header(\"Content-Type\", \"application/json\".bytes())")
                 } else {
                     let root = match trait_str(g, shape_traits(g, inp.copy()), "smithy.api#xmlName") {
                         Some(x) => x
                         None => local(inp.copy())
                     }
                     w(inout o, "    let mut xw = xml.writer()")
-                    ws(inout o, "    xml.start(inout xw, sys.lit({ei_str(root)}))")
+                    ws(inout o, "    xml.start(inout xw, {ei_str(root)}.bytes())")
                     let ns = match ns_of(g, shape_traits(g, inp.copy())) {
                         Some(x) => Some(x)
                         None => svc_ns(g)
                     }
                     match ns {
-                        Some((a, u)) => ws(inout o, "    xml.attr_put(inout xw, sys.lit({ei_str(a)}), sys.lit({ei_str(u)}))")
+                        Some((a, u)) => ws(inout o, "    xml.attr_put(inout xw, {ei_str(a)}.bytes(), {ei_str(u)}.bytes())")
                         None => {}
                     }
                     ws(inout o, "    xs_{type_name(g, inp.copy())}(inout xw, input)")
                     w(inout o, "    xml.end(inout xw)")
                     w(inout o, "    req.body = xml.finish(xw).unwrap_or(List.new())")
-                    w(inout o, "    req.header(\"Content-Type\", sys.lit(\"application/xml\"))")
+                    w(inout o, "    req.header(\"Content-Type\", \"application/xml\".bytes())")
                 }
             }
         }
@@ -2476,7 +2475,7 @@ private fn emit_rest_output(g: Gen, inout o: String, out_sid: String, inout hl: 
                 }
                 w(inout o, r#"    for h in resp.headers {"#)
                 w(inout o, "        let ln = codec.lower(h.name.copy())")
-                ws(inout o, "        if bytes.starts_with(ln, sys.lit({ei_str(txt(pre.copy()))})) {{")
+                ws(inout o, "        if bytes.starts_with(ln, {ei_str(txt(pre.copy()))}.bytes()) {{")
                 ws(inout o, "            {into}.insert(String.from_bytes(bytes.slice(ln, {pre.len()}, ln.len())).unwrap_or(String.from(\"\")), String.from_bytes(h.value.copy()).unwrap_or(String.from(\"\")))")
                 w(inout o, r#"        }"#)
                 w(inout o, r#"    }"#)
@@ -2596,7 +2595,7 @@ private fn emit_input_fixes(g: Gen, inout o: String, inp: String) -> bool {
 /// API Gateway's `Accept` (without it the lists come in HAL, under other names than the model's).
 private fn emit_service_headers(g: Gen, inout o: String, inp: String) {
     if is(g.opts.sdk_id.copy(), "Glacier") {
-        ws(inout o, "    req.header(\"x-amz-glacier-version\", sys.lit({ei_str(g.version.copy())}))")
+        ws(inout o, "    req.header(\"x-amz-glacier-version\", {ei_str(g.version.copy())}.bytes())")
     } else if is(g.opts.sdk_id.copy(), "API Gateway") {
         let mut own = false
         if !inp.is_empty() {
@@ -2607,7 +2606,7 @@ private fn emit_service_headers(g: Gen, inout o: String, inp: String) {
                 }
             }
         }
-        if !own { w(inout o, "    req.header(\"Accept\", sys.lit(\"application/json\"))") }
+        if !own { w(inout o, "    req.header(\"Accept\", \"application/json\".bytes())") }
     }
 }
 
@@ -2665,26 +2664,26 @@ private fn emit_ops(g: Gen, inout o: String, inout hl: List[(String, String)]) {
         }
         if json_rpc {
             let ct = if is(proto.copy(), "AwsJson1_0") { "application/x-amz-json-1.0" } else { "application/x-amz-json-1.1" }
-            ws(inout o, "    req.header(\"Content-Type\", sys.lit({ei_lit(ct)}))")
+            ws(inout o, "    req.header(\"Content-Type\", {ei_lit(ct)}.bytes())")
             let mut target = local(g.svc_id.copy())
             target.push_str(".")
             target.append(oname.copy())
-            ws(inout o, "    req.header(\"X-Amz-Target\", sys.lit({ei_str(target)}))")
+            ws(inout o, "    req.header(\"X-Amz-Target\", {ei_str(target)}.bytes())")
             if !inp.is_empty() {
                 w(inout o, "    let mut w = json.writer()")
                 ws(inout o, "    js_{type_name(g, inp.copy())}(inout w, input)")
                 w(inout o, "    req.body = w.out")
             } else {
-                w(inout o, r#"    req.body = sys.lit("{{}}")"#)
+                w(inout o, r#"    req.body = "{{}}".bytes()"#)
             }
         } else if cbor(g) {
             let path = "/service/{local(g.svc_id.copy())}/operation/{oname}"
             ws(inout o, "    req.path = String.from({ei_str(path)})")
-            w(inout o, "    req.header(\"smithy-protocol\", sys.lit(\"rpc-v2-cbor\"))")
+            w(inout o, "    req.header(\"smithy-protocol\", \"rpc-v2-cbor\".bytes())")
             let accept = if live.is_some() { "application/vnd.amazon.eventstream" } else { "application/cbor" }
-            ws(inout o, "    req.header(\"Accept\", sys.lit(\"{accept}\"))")
+            ws(inout o, "    req.header(\"Accept\", \"{accept}\".bytes())")
             if !inp.is_empty() {
-                w(inout o, "    req.header(\"Content-Type\", sys.lit(\"application/cbor\"))")
+                w(inout o, "    req.header(\"Content-Type\", \"application/cbor\".bytes())")
                 w(inout o, "    let mut w = cbor.writer()")
                 ws(inout o, "    js_{type_name(g, inp.copy())}(inout w, input)")
                 w(inout o, "    req.body = w.out")
@@ -2694,7 +2693,7 @@ private fn emit_ops(g: Gen, inout o: String, inout hl: List[(String, String)]) {
             ws(inout o, "    f.push((String.from(\"Action\"), String.from({ei_str(oname.copy())})))")
             ws(inout o, "    f.push((String.from(\"Version\"), String.from({ei_str(g.version.copy())})))")
             if !inp.is_empty() { ws(inout o, "    qs_{type_name(g, inp.copy())}(inout f, String.from(\"\"), input)") }
-            w(inout o, "    req.header(\"Content-Type\", sys.lit(\"application/x-www-form-urlencoded\"))")
+            w(inout o, "    req.header(\"Content-Type\", \"application/x-www-form-urlencoded\".bytes())")
             w(inout o, "    req.body = codec.form_body(f)")
         } else {
             emit_rest_input(g, inout o, oid.copy(), inp.copy())
@@ -3001,8 +3000,8 @@ private fn emit_operation_params(g: Gen, inout o: String, tr: List[model.Trait],
         let name = txt(json.as_str(d, json.key_at(d, ps, i).unwrap()).unwrap())
         let path = field_str(d, json.val_at(d, ps, i).unwrap(), "path").unwrap_or(String.from(""))
         let pn = ei_str(name.copy())
-        let keys = bytes.starts_with(path.bytes(), sys.lit("keys("))
-        let list = keys || bytes.find(path.bytes(), sys.lit("["), 0).is_some()
+        let keys = bytes.starts_with(path.bytes(), "keys(".bytes())
+        let list = keys || bytes.find(path.bytes(), "[".bytes(), 0).is_some()
         let var = "cp_{snake(name)}"
         let body = if keys {
             keys_param(g, inp.copy(), txt(bytes.slice(path.bytes(), 5, path.bytes().len() - 1)), var.copy())
@@ -3068,7 +3067,7 @@ private fn walk_param(g: Gen, sid: String, expr: String, segs: List[String], i: 
     let mut o = String.from("")
     if i == segs.len() {
         if !is_str_enum(kind(g, sid)) { return None }
-        let at = bytes.find(found.bytes(), sys.lit("$v"), 0)?
+        let at = bytes.find(found.bytes(), "$v".bytes(), 0)?
         let mut line = bytes.slice(found.bytes(), 0, at)
         bytes.append(inout line, expr.bytes())
         bytes.append(inout line, bytes.slice(found.bytes(), at + 2, found.bytes().len()))
@@ -3078,13 +3077,13 @@ private fn walk_param(g: Gen, sid: String, expr: String, segs: List[String], i: 
     let mut seg = segs[i].bytes().copy()
     if seg.len() > 0 && seg[0] == 91 {
         // `[a.b, c.d][]`: each path in turn
-        if bytes.ends_with(seg, sys.lit("[]")) { seg = bytes.slice(seg, 0, seg.len() - 2) }
+        if bytes.ends_with(seg, "[]".bytes()) { seg = bytes.slice(seg, 0, seg.len() - 2) }
         for alt in split_path(bytes.slice(seg, 1, seg.len() - 1), 44) {
             o.append(walk_param(g, sid.copy(), expr.copy(), split_path(alt.bytes(), 46), 0, found.copy(), depth)?)
         }
         return Some(o)
     }
-    let star = bytes.ends_with(seg, sys.lit("[*]"))
+    let star = bytes.ends_with(seg, "[*]".bytes())
     if star { seg = bytes.slice(seg, 0, seg.len() - 3) }
     let name = txt(seg)
     let mem = find_member(members(g, sid.copy()), name.copy())?
@@ -3591,7 +3590,7 @@ private fn emit_sent_events(g: Gen, inout o: String) {
         if !is_stream(g, sid.copy()) || !g.ins.contains(sid.copy()) { continue }
         let name = type_name(g, sid.copy())
         ws(inout o, "private fn en_{name}(e: {name}) -> Result[eventstream.Message, client.Error] {{")
-        w(inout o, "    let mut hs = List[eventstream.string_header(\":message-type\", sys.lit(\"event\"))]")
+        w(inout o, "    let mut hs = List[eventstream.string_header(\":message-type\", \"event\".bytes())]")
         w(inout o, "    let mut body: List[u8] = List.new()")
         w(inout o, r#"    match e {"#)
         for mem in members(g, sid.copy()) {
@@ -3601,7 +3600,7 @@ private fn emit_sent_events(g: Gen, inout o: String) {
             let held = if unit { "" } else if boxed { "(vs)" } else { "(v)" }
             ws(inout o, "        {name}_{mem.name}{held} => {{")
             if boxed { w(inout o, "            let v = vs[0].copy()") }
-            ws(inout o, "            hs.push(eventstream.string_header(\":event-type\", sys.lit({ei_str(mem.name.copy())})))")
+            ws(inout o, "            hs.push(eventstream.string_header(\":event-type\", {ei_str(mem.name.copy())}.bytes()))")
             let mut payload: Option[model.Member] = None
             let mut others = false
             if !is(t.copy(), "smithy.api#Unit") {
@@ -3666,11 +3665,11 @@ private fn emit_sent_events(g: Gen, inout o: String) {
                         ws(inout o, "            js_{type_name(g, t.copy())}(inout w, v)")
                         w(inout o, "            body = w.out")
                     } else {
-                        w(inout o, r#"            body = sys.lit("{{}}")"#)
+                        w(inout o, r#"            body = "{{}}".bytes()"#)
                     }
                 }
             }
-            ws(inout o, "            hs.push(eventstream.string_header(\":content-type\", sys.lit(\"{ct}\")))")
+            ws(inout o, "            hs.push(eventstream.string_header(\":content-type\", \"{ct}\".bytes()))")
             w(inout o, r#"        }"#)
         }
         ws(inout o, "        {name}_Unknown(_) => return Err(client.Invalid(String.from(\"an event of an unknown kind can't be sent\")))")

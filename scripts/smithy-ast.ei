@@ -3,7 +3,6 @@
 //!
 //!   ei run scripts/smithy-ast.ei -- [--flatten] <out.json> <file>...
 
-import core.sys
 import std.bytes
 import std.env
 import std.fs
@@ -16,7 +15,7 @@ fn main() uses io, fs {
     let mut flat = false
     let mut files: List[List[u8]] = List.new()
     for i in 1..args.len() {
-        if bytes.eq(args[i].copy(), sys.lit("--flatten")) { flat = true } else { files.push(args[i].copy()) }
+        if bytes.eq(args[i].copy(), "--flatten".bytes()) { flat = true } else { files.push(args[i].copy()) }
     }
     if files.len() < 2 {
         print("usage: smithy-ast [--flatten] <out.json> <file>...")
@@ -29,7 +28,7 @@ fn main() uses io, fs {
             Ok(t) => t
             Err(e) => { print("smithy-ast: {path}: {e}"); return }
         }
-        if bytes.ends_with(files[i].copy(), sys.lit(".json")) {
+        if bytes.ends_with(files[i].copy(), ".json".bytes()) {
             match model.load_json(text) {
                 Ok(d) => docs.push(d)
                 Err(e) => { print("smithy-ast: {path}: {e}"); return }

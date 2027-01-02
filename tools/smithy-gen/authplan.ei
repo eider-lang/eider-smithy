@@ -4,7 +4,6 @@
 import std.bytes
 import std.sort
 import std.strings
-import core.sys
 import json
 import smithy.model
 import smithy.prelude
@@ -64,7 +63,7 @@ private fn in_words(words: List[u8], w: List[u8]) -> bool {
 
 private fn names_authentication(name: List[u8]) -> bool {
     let n = strings.to_lower(String.from_bytes(name).unwrap_or(s("auth"))).bytes()
-    for w in bytes.split(sys.lit(AUTH_WORDS), 32) {
+    for w in bytes.split(AUTH_WORDS.bytes(), 32) {
         if w.len() > n.len() { continue }
         for i in (0 as usize)..n.len() - w.len() + 1 {
             if bytes.eq(bytes.slice(n, i, i + w.len()), w) { return true }
@@ -82,14 +81,14 @@ private fn known_trait(m: model.Model, id: String, server: bool) -> bool {
     let ns = bytes.slice(b, 0, hash + 1)
     let name = bytes.slice(b, hash + 1, b.len())
     if !server && id == s("aws.auth#unsignedPayload") { return true }
-    if bytes.eq(ns, sys.lit("aws.auth#")) { return supported(id.copy()) || known_unsupported(id.copy()) }
-    if bytes.eq(ns, sys.lit("smithy.api#")) { return in_words(prelude.names(), name) }
+    if bytes.eq(ns, "aws.auth#".bytes()) { return supported(id.copy()) || known_unsupported(id.copy()) }
+    if bytes.eq(ns, "smithy.api#".bytes()) { return in_words(prelude.names(), name) }
     match model.shape_s(m, id.copy()) {
         // only a trait definition makes a trait known, not any shape of that name
         Some(sh) => return model.has_trait(sh.traits.copy(), "smithy.api#trait")
         None => {}
     }
-    in_words(sys.lit(UNDEFINED_OK), ns) && !names_authentication(name)
+    in_words(UNDEFINED_OK.bytes(), ns) && !names_authentication(name)
 }
 
 private fn check_traits(m: model.Model, traits: List[model.Trait], where_: String, server: bool) -> Result[(), String] {

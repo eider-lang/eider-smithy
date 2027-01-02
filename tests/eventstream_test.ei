@@ -1,4 +1,3 @@
-import core.sys
 import std.bytes
 import std.encoding
 import smithy.codec
@@ -23,7 +22,7 @@ fn show(b: List[u8]) uses io {
 fn main() uses io {
     // computed with Python's struct and zlib.crc32
     let hex = "0000004800000033b271adf70d3a6d6573736167652d747970650700056576656e740b3a6576656e742d747970650700075265636f726473016e04fffffffe68656c6c6f6c68b95c"
-    let good = encoding.unhex(sys.lit(hex)).unwrap()
+    let good = encoding.unhex(hex.bytes()).unwrap()
     show(good.copy())
     let ms = eventstream.decode(good.copy()).unwrap()
     let again = eventstream.encode(ms[0].copy())
@@ -39,7 +38,7 @@ fn main() uses io {
     pre[1] = 1
     show(pre)
     // CBOR and JSON bodies
-    let json = sys.lit("{{\"a\":1,\"b\":[-2,true,null,\"x\",1.5],\"c\":{{}}}}")
+    let json = "{{\"a\":1,\"b\":[-2,true,null,\"x\",1.5],\"c\":{{}}}}".bytes()
     let back = codec.cbor_to_json(codec.json_to_cbor(json)).unwrap()
     print(String.from_bytes(back).unwrap())
 }

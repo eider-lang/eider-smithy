@@ -3,7 +3,6 @@
 //! and writers directly. A request case must reach its operation and read as the case's
 //! params; a response case's params must be written as the case's response.
 
-import core.sys
 import std.bytes
 import json
 import smithy.model
@@ -16,8 +15,8 @@ private fn s(x: str) -> String { String.from(x) }
 /// What the appended cases are written with.
 private fn prelude() -> List[str] {
     List[
-        r#"fn t_inf() -> f64 { codec.parse_f64(sys.lit("Infinity")) }"#,
-        r#"fn t_neg_inf() -> f64 { codec.parse_f64(sys.lit("-Infinity")) }"#,
+        r#"fn t_inf() -> f64 { codec.parse_f64("Infinity".bytes()) }"#,
+        r#"fn t_neg_inf() -> f64 { codec.parse_f64("-Infinity".bytes()) }"#,
         r#""#,
         r#"fn t_say(id: str, why: String) uses io {"#,
         r#"    if why.is_empty() { print("ok   {id}") } else { print("FAIL {id}: {why}") }"#,
@@ -34,7 +33,7 @@ private fn prelude() -> List[str] {
         r#"fn t_response(r: http.Response, status: i32, hs: List[(String, String)], forbid: List[String], body: Option[List[u8]], as_json: bool) -> String {"#,
         r#"    if r.status != status { return "status {r.status}, not {status}" }"#,
         r#"    for (k, v) in hs {"#,
-        r#"        let got = http.find(r.headers, k.bytes()).unwrap_or(sys.lit("(absent)"))"#,
+        r#"        let got = http.find(r.headers, k.bytes()).unwrap_or("(absent)".bytes())"#,
         r#"        if !bytes.eq(got, v.bytes()) { return "header {k} differs" }"#,
         r#"    }"#,
         r#"    for k in forbid {"#,
@@ -104,11 +103,11 @@ private fn local_names(x: String) -> String {
             if c == 34 { quoted = false }
         } else if c == 34 {
             quoted = true
-        } else if bytes.starts_with(bytes.slice(b, i, b.len()), sys.lit("svc.")) {
+        } else if bytes.starts_with(bytes.slice(b, i, b.len()), "svc.".bytes()) {
             i += 4
             continue
-        } else if bytes.starts_with(bytes.slice(b, i, b.len()), sys.lit("check.")) {
-            bytes.append(inout out, sys.lit("t_"))
+        } else if bytes.starts_with(bytes.slice(b, i, b.len()), "check.".bytes()) {
+            bytes.append(inout out, "t_".bytes())
             i += 6
             continue
         }
@@ -155,16 +154,16 @@ private fn request_case(g: gen.Gen, inout c: suite.Cases, i: usize, op: usize, o
     let body = suite.lit(suite.text_of(d, case, "body"))
     let mut o = String.from("")
     o.append("fn case_{i}() uses io {{\n")
-    o.append("    let mut r = http.request({method}, sys.lit({tl}))\n")
+    o.append("    let mut r = http.request({method}, {tl}.bytes())\n")
     for (k, v) in suite.headers_of(d, case) {
         let kl = suite.lit(k)
         let vl = suite.lit(v)
-        o.append("    r.headers.push(http.Header(sys.lit({kl}), sys.lit({vl})))\n")
+        o.append("    r.headers.push(http.Header({kl}.bytes(), {vl}.bytes()))\n")
     }
     if gen.cbor(g) {
-        o.append("    r.body = codec.parse_blob(sys.lit({body}))\n")
+        o.append("    r.body = codec.parse_blob({body}.bytes())\n")
     } else {
-        o.append("    r.body = sys.lit({body})\n")
+        o.append("    r.body = {body}.bytes()\n")
     }
     o.push_str("    let (op, labels) = find(r.copy())\n")
     o.append("    if op != {op} {{\n        t_say({id}, String.from(\"routed elsewhere\"))\n        return\n    }}\n")
@@ -232,7 +231,7 @@ private fn response_case(g: gen.Gen, inout c: suite.Cases, i: usize, oid: String
     let body = match json.field(d, case, "body") {
         Some(b) => {
             let t = suite.lit(gen.str_node(d, b).unwrap_or(String.from("")))
-            "Some(sys.lit({t}))"
+            "Some({t}.bytes())"
         }
         None => s("None")
     }
@@ -345,20 +344,20 @@ private fn malformed_case(g: gen.Gen, i: usize, case: u32, id: String, params: L
     let body = suite.lit(text(field(d, req, "body")))
     let mut o = String.from("")
     o.append("fn case_{i}() uses io {{\n")
-    o.append("    let mut r = http.request({method}, sys.lit({tl}))\n")
+    o.append("    let mut r = http.request({method}, {tl}.bytes())\n")
     match field(d, req, "headers") {
         Some(hs) => {
             for k in 0..json.len(d, hs) {
                 let kl = suite.lit(text(json.key_at(d, hs, k)))
                 let vl = suite.lit(text(json.val_at(d, hs, k)))
-                o.append("    r.headers.push(http.Header(sys.lit({kl}), sys.lit({vl})))\n")
+                o.append("    r.headers.push(http.Header({kl}.bytes(), {vl}.bytes()))\n")
             }
         }
         None => {}
     }
-    o.append("    r.body = sys.lit({body})\n")
+    o.append("    r.body = {body}.bytes()\n")
     let code = match field(d, resp, "code") {
-        Some(n) => txt(json.num_text(d, n).unwrap_or(sys.lit("0")))
+        Some(n) => txt(json.num_text(d, n).unwrap_or("0".bytes()))
         None => String.from("0")
     }
     let mut hs: List[String] = List.new()
@@ -382,7 +381,7 @@ private fn malformed_case(g: gen.Gen, i: usize, case: u32, id: String, params: L
     let want = match field(d, assertion, "contents") {
         Some(n) => {
             let l = suite.lit(text(Some(n)))
-            "Some(sys.lit({l}))"
+            "Some({l}.bytes())"
         }
         None => String.from("None")
     }
@@ -479,9 +478,9 @@ fn program(m: server.Module, protocol: String) -> Program {
     }
     let mut o = m.text.copy()
     let mut head: List[u8] = o.bytes()
-    let at = bytes.find(head.copy(), sys.lit("import smithy.server\n"), 0).unwrap_or(0)
+    let at = bytes.find(head.copy(), "import smithy.server\n".bytes(), 0).unwrap_or(0)
     let mut with: List[u8] = bytes.slice(head.copy(), 0, at)
-    bytes.append(inout with, sys.lit("import std.regex\nimport smithy.model\n"))
+    bytes.append(inout with, "import std.regex\nimport smithy.model\n".bytes())
     bytes.append(inout with, bytes.slice(head.copy(), at, head.len()))
     let mut text = String.from_bytes(with).unwrap_or(String.from(""))
     for line in prelude() {

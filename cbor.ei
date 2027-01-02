@@ -13,7 +13,6 @@
 //! The float conversions use `f64.to_bits`/`f64.from_bits`, which are core's byte copies, not
 //! libm (so static builds are fine: eider-lang#284 is about libm).
 
-import core.sys
 import std.bytes
 import std.math
 
@@ -218,7 +217,7 @@ fn val_at(d: Doc, id: u32, i: usize) -> u32 { d.nodes[id as usize].kids[2 * i + 
 fn get(d: Doc, id: u32, k: str) -> Option[u32] {
     let n = d.nodes[id as usize].copy()
     if n.kind != MAP { return None }
-    let want = sys.lit(k)
+    let want = k.bytes()
     let mut i: usize = 0
     while i + 1 < n.kids.len() {
         let kn = d.nodes[n.kids[i] as usize].copy()

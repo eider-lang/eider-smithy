@@ -1,7 +1,6 @@
 // The parts of smithy.server that Smithy's protocol tests don't reach: request
 // decompression, @uniqueItems, the object helpers and a refusal of one's own.
 
-import core.sys
 import std.bytes
 import std.io
 import compression.gzip
@@ -17,25 +16,25 @@ fn say(label: str, v: List[u8]) uses io {
     io.outln(l.bytes())
 }
 
-fn flag(b: bool) -> List[u8] { sys.lit(if b { "yes" } else { "no" }) }
+fn flag(b: bool) -> List[u8] { if b { "yes".bytes() } else { "no".bytes() } }
 
 fn main() uses io {
-    let mut r = http.request("POST", sys.lit("/"))
-    r.headers.push(http.Header(sys.lit("Content-Encoding"), sys.lit("gzip")))
-    r.body = gzip.compress(sys.lit("hello, hello, hello"), 6)
+    let mut r = http.request("POST", "/".bytes())
+    r.headers.push(http.Header("Content-Encoding".bytes(), "gzip".bytes()))
+    r.body = gzip.compress("hello, hello, hello".bytes(), 6)
     match server.inflate(r.copy()) {
         Ok(x) => say("gzip", x.body)
         Err(x) => say("gzip refused", x.body)
     }
-    r.body = sys.lit("not gzip")
+    r.body = "not gzip".bytes()
     match server.inflate(r) {
         Ok(x) => say("broken gzip", x.body)
-        Err(x) => say("broken gzip refused", sys.lit(if x.status == 400 { "400" } else { "another status" }))
+        Err(x) => say("broken gzip refused", if x.status == 400 { "400".bytes() } else { "another status".bytes() })
     }
     say("duplicates", flag(server.has_duplicates(List[1, 2, 1])))
     say("no duplicates", flag(server.has_duplicates(List[1, 2, 3])))
-    say("empty object", flag(server.empty_object(sys.lit("{{}}"))))
-    let d = json.parse(sys.lit(r#"{"__type":"X","a":null,"b":1}"#)).unwrap()
+    say("empty object", flag(server.empty_object("{{}}".bytes())))
+    let d = json.parse((r#"{"__type":"X","a":null,"b":1}"#).bytes()).unwrap()
     say("one member set", flag(server.set_members(d, d.root) == 1))
     let x = server.refusal(client.Protocol.AwsJson1_1, 401, "Unauthorized", "who are you")
     say("refusal", x.body)

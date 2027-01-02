@@ -2,7 +2,6 @@
 //! streams. A message is a prelude (total length, headers length, their CRC-32), headers, a
 //! payload and a CRC-32 of all before it, integers big-endian.
 
-import core.sys
 import std.bytes
 import smithy.codec
 
@@ -14,12 +13,12 @@ type Header = { name: List[u8], kind: u8, num: i64, data: List[u8] }
 type Message = { headers: List[Header], payload: List[u8] }
 
 /// A string header.
-fn string_header(name: str, value: List[u8]) -> Header { Header(sys.lit(name), 7, 0, value) }
+fn string_header(name: str, value: List[u8]) -> Header { Header(name.bytes(), 7, 0, value) }
 
 /// The bytes of the header `name`, when it is a string or bytes header.
 fn header(m: Message, name: str) -> Option[List[u8]] {
     for h in m.headers {
-        if bytes.eq(h.name.copy(), sys.lit(name)) { return Some(h.data.copy()) }
+        if bytes.eq(h.name.copy(), name.bytes()) { return Some(h.data.copy()) }
     }
     None
 }

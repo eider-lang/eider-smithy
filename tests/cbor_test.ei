@@ -1,11 +1,10 @@
 // smithy.cbor: RFC 8949 Appendix A's examples decoded (as `diag` prints them), malformed input
 // refused, and the Writer's encoding of a map.
 
-import core.sys
 import std.encoding
 import smithy.cbor
 
-fn hex(s: str) -> List[u8] { encoding.unhex(sys.lit(s)).unwrap() }
+fn hex(s: str) -> List[u8] { encoding.unhex(s.bytes()).unwrap() }
 
 fn diag(d: cbor.Doc, id: u32) -> String {
     let k = cbor.kind(d, id)
@@ -307,11 +306,11 @@ fn main() uses io {
     }
     let mut w = cbor.writer()
     w.begin_map(3)
-    w.text(sys.lit("a"))
+    w.text("a".bytes())
     w.int(1000000)
-    w.text(sys.lit("b"))
+    w.text("b".bytes())
     w.int(-1000)
-    w.text(sys.lit("c"))
+    w.text("c".bytes())
     w.begin_array_open()
     w.bool(true)
     w.nil()

@@ -4,7 +4,6 @@
 //! patterns, and writing answers and errors as restJson1 and awsJson1_0/1_1 do. A server is
 //! an `http.Handler`, so it runs under `http.server` or `http.service` like any other.
 
-import core.sys
 import std.bytes
 import std.encoding
 import std.regex
@@ -95,8 +94,8 @@ fn chars(s: String) -> i64 {
 
 /// `@range`: the bounds as the model writes them, empty when absent.
 fn check_range(inout c: Cx, path: String, v: f64, lo: str, hi: str) {
-    let low = lo.len() > 0 && v < codec.parse_f64(sys.lit(lo))
-    let high = hi.len() > 0 && v > codec.parse_f64(sys.lit(hi))
+    let low = lo.len() > 0 && v < codec.parse_f64(lo.bytes())
+    let high = hi.len() > 0 && v > codec.parse_f64(hi.bytes())
     if !low && !high { return }
     let rest = if lo.len() > 0 && hi.len() > 0 {
         joined("Member must be between ", String.from(lo), " and ", String.from(hi), ", inclusive")
@@ -172,7 +171,7 @@ fn inflate(r: http.Request) -> Result[http.Request, http.Response] {
 
 /// A request body as a JSON object; an empty one is `{}`.
 fn body_doc(inout c: Cx, body: List[u8]) -> json.Doc {
-    let empty = json.parse(sys.lit("{{}}")).unwrap()
+    let empty = json.parse("{{}}".bytes()).unwrap()
     if body.len() == 0 { return empty }
     match json.parse(body) {
         Ok(d) => {
@@ -203,7 +202,7 @@ fn cbor_doc(inout c: Cx, body: List[u8]) -> json.Doc {
 
 /// A body that is a document of any kind (an empty one: `{{}}`).
 fn value_doc(inout c: Cx, body: List[u8]) -> json.Doc {
-    let empty = json.parse(sys.lit("{{}}")).unwrap()
+    let empty = json.parse("{{}}".bytes()).unwrap()
     if body.len() == 0 { return empty }
     match json.parse(body) {
         Ok(d) => d
@@ -313,8 +312,8 @@ fn text_string(inout c: Cx, b: List[u8]) -> String {
 }
 
 fn text_bool(inout c: Cx, b: List[u8]) -> bool {
-    if bytes.eq(b, sys.lit("true")) { return true }
-    if !bytes.eq(b, sys.lit("false")) { bad(inout c, "expected true or false") }
+    if bytes.eq(b, "true".bytes()) { return true }
+    if !bytes.eq(b, "false".bytes()) { bad(inout c, "expected true or false") }
     false
 }
 
@@ -330,7 +329,7 @@ fn text_int(inout c: Cx, b: List[u8], lo: i64, hi: i64) -> i64 {
 }
 
 private fn special_float(b: List[u8]) -> bool {
-    bytes.eq(b, sys.lit("NaN")) || bytes.eq(b, sys.lit("Infinity")) || bytes.eq(b, sys.lit("-Infinity"))
+    bytes.eq(b, "NaN".bytes()) || bytes.eq(b, "Infinity".bytes()) || bytes.eq(b, "-Infinity".bytes())
 }
 
 private fn number_text(b: List[u8]) -> bool {
@@ -418,7 +417,7 @@ fn query_pairs(query: List[u8]) -> List[(List[u8], List[u8])] {
 fn query_all(q: List[(List[u8], List[u8])], name: str) -> List[List[u8]] {
     let mut out: List[List[u8]] = List.new()
     for (k, v) in q {
-        if bytes.eq(k.copy(), sys.lit(name)) { out.push(v.copy()) }
+        if bytes.eq(k.copy(), name.bytes()) { out.push(v.copy()) }
     }
     out
 }
@@ -432,7 +431,7 @@ type Match = { score: i64, labels: List[List[u8]] }
 /// the rest of the pattern leaves it. The most literal match scores highest.
 fn route(r: http.Request, method: str, pattern: str) -> Option[Match] {
     if !http.eq_s(r.method, method) { return None }
-    let pat = sys.lit(pattern)
+    let pat = pattern.bytes()
     let (path_pat, query_pat) = match bytes.find_byte(pat, 63, 0) {
         Some(q) => (bytes.slice(pat, 0, q), bytes.slice(pat, q + 1, pat.len())),
         None => (pat.copy(), List.new())
@@ -506,7 +505,7 @@ fn put_header(inout r: http.Response, name: List[u8], value: List[u8]) {
 
 /// Sets `body`, as `ct` unless a Content-Type is already set.
 fn put_body(inout r: http.Response, ct: str, body: List[u8]) {
-    if http.find_s(r.headers, "Content-Type").is_none() { put_header(inout r, sys.lit("Content-Type"), sys.lit(ct)) }
+    if http.find_s(r.headers, "Content-Type").is_none() { put_header(inout r, "Content-Type".bytes(), ct.bytes()) }
     r.body = body
 }
 
@@ -515,7 +514,7 @@ fn put_body(inout r: http.Response, ct: str, body: List[u8]) {
 fn put_json(inout r: http.Response, p: client.Protocol, body: List[u8]) {
     match p {
         client.RpcV2Cbor => {
-            put_header(inout r, sys.lit("smithy-protocol"), sys.lit("rpc-v2-cbor"))
+            put_header(inout r, "smithy-protocol".bytes(), "rpc-v2-cbor".bytes())
             if body.len() > 0 { put_body(inout r, content_type(p), body) }
         }
         _ => put_body(inout r, content_type(p), body)
@@ -533,8 +532,8 @@ fn error(p: client.Protocol, status: i32, name: str, id: str, body: List[u8]) ->
                 client.AwsJson1_0 => id
                 _ => name
             }
-            let mut b = sys.lit("{{\"__type\":")
-            bytes.append(inout b, json.quote(sys.lit(kind)))
+            let mut b = "{{\"__type\":".bytes()
+            bytes.append(inout b, json.quote(kind.bytes()))
             if body.len() > 2 { b.push(44) }
             if body.len() > 1 { bytes.append(inout b, bytes.slice(body, 1, body.len())) } else { b.push(125) }
             put_json(inout r, p, b)
@@ -543,14 +542,14 @@ fn error(p: client.Protocol, status: i32, name: str, id: str, body: List[u8]) ->
             // `__type`, the shape id, as the first entry of the map
             let mut w = cbor.writer()
             w.begin_object()
-            w.key(sys.lit("__type"))
-            w.string(sys.lit(id))
+            w.key("__type".bytes())
+            w.string(id.bytes())
             let mut b = w.out
             if body.len() > 1 { bytes.append(inout b, bytes.slice(body, 1, body.len())) } else { b.push(0xFF) }
             put_json(inout r, p, b)
         }
         _ => {
-            put_header(inout r, sys.lit("X-Amzn-Errortype"), sys.lit(name))
+            put_header(inout r, "X-Amzn-Errortype".bytes(), name.bytes())
             put_json(inout r, p, body)
         }
     }
@@ -566,7 +565,7 @@ fn refusal(p: client.Protocol, status: i32, name: str, message: str) -> http.Res
 private fn message_error(p: client.Protocol, status: i32, name: str, message: String) -> http.Response {
     let mut w = json.writer()
     w.begin_object()
-    w.key(sys.lit("message"))
+    w.key("message".bytes())
     w.string(message.bytes())
     w.end_object()
     error(p, status, name, name, own_body(p, w.out))
@@ -592,15 +591,15 @@ fn validation(p: client.Protocol, fails: List[Failure]) -> http.Response {
     }
     let mut w = json.writer()
     w.begin_object()
-    w.key(sys.lit("message"))
+    w.key("message".bytes())
     w.string(m.bytes())
-    w.key(sys.lit("fieldList"))
+    w.key("fieldList".bytes())
     w.begin_array()
     for f in fails {
         w.begin_object()
-        w.key(sys.lit("message"))
+        w.key("message".bytes())
         w.string(f.message.bytes())
-        w.key(sys.lit("path"))
+        w.key("path".bytes())
         w.string(f.path.bytes())
         w.end_object()
     }
@@ -633,11 +632,11 @@ fn internal(p: client.Protocol) -> http.Response {
 fn rpc_route(r: http.Request, service: str, operation: str) -> bool {
     if !http.eq_s(r.method, "POST") { return false }
     let mark = http.find_s(r.headers, "smithy-protocol").unwrap_or(List.new())
-    if !bytes.eq(mark, sys.lit("rpc-v2-cbor")) { return false }
-    let mut tail = sys.lit("/service/")
-    bytes.append(inout tail, sys.lit(service))
-    bytes.append(inout tail, sys.lit("/operation/"))
-    bytes.append(inout tail, sys.lit(operation))
+    if !bytes.eq(mark, "rpc-v2-cbor".bytes()) { return false }
+    let mut tail = "/service/".bytes()
+    bytes.append(inout tail, service.bytes())
+    bytes.append(inout tail, "/operation/".bytes())
+    bytes.append(inout tail, operation.bytes())
     let p = r.path.copy()
     p.len() >= tail.len() && bytes.eq(bytes.slice(p, p.len() - tail.len(), p.len()), tail)
 }
@@ -655,7 +654,7 @@ fn set_members(d: json.Doc, id: u32) -> u32 {
     let mut n: u32 = 0
     for i in 0..json.len(d, id) {
         let key = json.as_str(d, json.key_at(d, id, i).unwrap()).unwrap_or(List.new())
-        if bytes.eq(key, sys.lit("__type")) { continue }
+        if bytes.eq(key, "__type".bytes()) { continue }
         if !json.is_null(d, json.val_at(d, id, i).unwrap()) { n += 1 }
     }
     n
@@ -671,20 +670,20 @@ fn negotiate(p: client.Protocol, r: http.Request, want: str, give: str) -> Optio
         }
     } else if want.len() > 0 && r.body.len() > 0 {
         let got = media_type(http.find_s(r.headers, "content-type").unwrap_or(List.new()))
-        if !bytes.eq(got, sys.lit(want)) {
+        if !bytes.eq(got, want.bytes()) {
             return Some(message_error(p, 415, "UnsupportedMediaTypeException", String.from("unsupported Content-Type")))
         }
     }
     if give.len() > 0 {
         match http.find_s(r.headers, "accept") {
             Some(a) => {
-                let g = sys.lit(give)
+                let g = give.bytes()
                 let family = bytes.slice(g, 0, bytes.find_byte(g, 47, 0).unwrap_or(0) + 1)
                 let mut any = family.copy()
                 any.push(42)
                 for one in bytes.split(a, 44) {
                     let t = media_type(one)
-                    if bytes.eq(t.copy(), g.copy()) || bytes.eq(t.copy(), any.copy()) || bytes.eq(t, sys.lit("*/*")) { return None }
+                    if bytes.eq(t.copy(), g.copy()) || bytes.eq(t.copy(), any.copy()) || bytes.eq(t, "*/*".bytes()) { return None }
                 }
                 return Some(message_error(p, 406, "NotAcceptableException", String.from("the response can't be made as Accept asks")))
             }

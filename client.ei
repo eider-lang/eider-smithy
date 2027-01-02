@@ -3,7 +3,6 @@
 //! and reading a failed answer's error as each protocol writes it. eider-aws's `aws.client`
 //! runs calls for AWS services (endpoints, SigV4, retries) on these types.
 
-import core.sys
 import std.bytes
 import std.encoding
 import std.ioerror
@@ -105,7 +104,7 @@ fn request(op: str) -> Request {
 }
 
 impl Request {
-    fn header(inout self, name: str, value: List[u8]) { self.headers.push(http.Header(sys.lit(name), value)) }
+    fn header(inout self, name: str, value: List[u8]) { self.headers.push(http.Header(name.bytes(), value)) }
 
     fn param(inout self, name: str, v: rules.Value) {
         self.ep_names.push(String.from(name))
@@ -280,7 +279,7 @@ fn error_of(p: Protocol, status: i32, hs: List[http.Header], body: List[u8]) -> 
                         Some(x) => Some(x)
                         None => match xml.path(d, root, "Errors/Error") {
                             Some(x) => Some(x)
-                            None => if bytes.eq(xml.local_name(d, root), sys.lit("Error")) { Some(root) } else { None }
+                            None => if bytes.eq(xml.local_name(d, root), "Error".bytes()) { Some(root) } else { None }
                         }
                     }
                     match e {

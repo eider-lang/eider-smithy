@@ -4,7 +4,6 @@
 //! the output or the modeled error. The types and serializers are gen.ei's; the
 //! deserializers are written here, because a server refuses what a client lets pass.
 
-import core.sys
 import std.bytes
 import json
 import smithy.model
@@ -113,7 +112,7 @@ private fn enum_shown(g: gen.Gen, sid: String, mtraits: List[model.Trait]) -> Li
                 match json.field(d, one, "tags") {
                     Some(tags) => {
                         for j in 0..json.len(d, tags) {
-                            if bytes.eq(json.as_str(d, json.at(d, tags, j).unwrap()).unwrap_or(List.new()), sys.lit("internal")) { internal = true }
+                            if bytes.eq(json.as_str(d, json.at(d, tags, j).unwrap()).unwrap_or(List.new()), "internal".bytes()) { internal = true }
                         }
                     }
                     None => {}
@@ -407,7 +406,7 @@ private fn http_trait(g: gen.Gen, oid: String) -> (String, String, String) {
     match model.trait_of(gen.shape_traits(g, oid), "smithy.api#http") {
         Some(h) => {
             let code = match json.field(d, h, "code") {
-                Some(c) => txt(json.num_text(d, c).unwrap_or(sys.lit("200")))
+                Some(c) => txt(json.num_text(d, c).unwrap_or("200".bytes()))
                 None => s("200")
             }
             (gen.field_str(d, h, "method").unwrap_or(String.from("POST")), gen.field_str(d, h, "uri").unwrap_or(String.from("/")), code)
@@ -621,7 +620,7 @@ private fn emit_input(g: gen.Gen, inout o: String, oid: String, fname: String, i
                 let into = collect_into(g, inout o, inp.copy(), mem.copy())
                 w(inout o, r#"    for h in r.headers {"#)
                 w(inout o, "        let ln = codec.lower(h.name.copy())")
-                ws(inout o, "        if bytes.starts_with(ln.copy(), sys.lit({pre})) {{")
+                ws(inout o, "        if bytes.starts_with(ln.copy(), {pre}.bytes()) {{")
                 ws(inout o, "            {into}.insert(server.text_string(inout cx, bytes.slice(ln, {n}, ln.len())), server.text_string(inout cx, h.value.copy()))")
                 w(inout o, r#"        }"#)
                 w(inout o, r#"    }"#)
@@ -723,18 +722,18 @@ private fn emit_headers(g: gen.Gen, inout o: String, sid: String, var: str) {
                     let tx = gen.text_of(g, s("x"), et.target.copy(), et.traits.copy(), "http-date")
                     ws(inout o, "        for x in {src} {{ items.push({tx}) }}")
                     let hl = if gen.is_http_date_list(g, et.copy()) { "header_list_plain" } else { "header_list" }
-                    ws(inout o, "        server.put_header(inout resp, sys.lit({hn}), codec.{hl}(items))")
+                    ws(inout o, "        server.put_header(inout resp, {hn}.bytes(), codec.{hl}(items))")
                     w(inout o, r#"    }"#)
                     close_opt(inout o, mode)
                 } else if mode == gen.OPT {
                     let tx = gen.header_text(g, s("x"), t.copy(), tr.copy())
                     ws(inout o, "    match {fld} {{")
-                    ws(inout o, "        Some(x) => server.put_header(inout resp, sys.lit({hn}), {tx}.bytes())")
+                    ws(inout o, "        Some(x) => server.put_header(inout resp, {hn}.bytes(), {tx}.bytes())")
                     w(inout o, r#"        None => {}"#)
                     w(inout o, r#"    }"#)
                 } else {
                     let tx = gen.header_text(g, fld.copy(), t.copy(), tr.copy())
-                    ws(inout o, "    server.put_header(inout resp, sys.lit({hn}), {tx}.bytes())")
+                    ws(inout o, "    server.put_header(inout resp, {hn}.bytes(), {tx}.bytes())")
                 }
                 continue
             }
@@ -757,7 +756,7 @@ private fn emit_headers(g: gen.Gen, inout o: String, sid: String, var: str) {
                         }
                     }
                 }
-                ws(inout o, "        let mut hn = sys.lit({pre})")
+                ws(inout o, "        let mut hn = {pre}.bytes()")
                 w(inout o, "        bytes.append(inout hn, k.bytes())")
                 w(inout o, "        server.put_header(inout resp, hn, x.bytes())")
                 w(inout o, r#"    }"#)
@@ -830,7 +829,7 @@ private fn emit_output(g: gen.Gen, inout o: String, fname: String, out: String, 
                     ws(inout o, "    js_{gen.type_name(g, out.copy())}(inout w, out)")
                     ws(inout o, "    server.put_json(inout resp, {p}, w.out)")
                 } else {
-                    ws(inout o, "    server.put_json(inout resp, {p}, sys.lit(\"{{{{}}}}\"))")
+                    ws(inout o, "    server.put_json(inout resp, {p}, \"{{{{}}}}\".bytes())")
                 }
             }
         }
@@ -845,7 +844,7 @@ private fn emit_error(g: gen.Gen, inout o: String, sid: String) {
     let fault = gen.trait_str(g, tr.copy(), "smithy.api#error").unwrap_or(String.from("client"))
     let d = g.m.doc
     let code = match model.trait_of(tr, "smithy.api#httpError") {
-        Some(n) => txt(json.num_text(d, n).unwrap_or(sys.lit("500")))
+        Some(n) => txt(json.num_text(d, n).unwrap_or("500".bytes()))
         None => if is(fault, "server") { s("500") } else { s("400") }
     }
     let ty = gen.type_name(g, sid.copy())
@@ -1037,7 +1036,7 @@ fn generate(m: model.Model, service: Option[String], head: List[String], auth: b
     let mut o = String.from("")
     for l in head { ws(inout o, l.copy()) }
     w(inout o, "")
-    for line in ["import core.sys", "import std.bytes", "import std.time", "import http", "import json",
+    for line in ["import std.bytes", "import std.time", "import http", "import json",
                  "import smithy.client", "import smithy.codec", "import smithy.server"] {
         w(inout o, line)
     }
@@ -1193,7 +1192,7 @@ fn generate(m: model.Model, service: Option[String], head: List[String], auth: b
             target.push_str(".")
             target.append(gen.local(oid.copy()))
             let tq = q(target)
-            ws(inout o, "        if bytes.eq(t.copy(), sys.lit({tq})) {{ op = {i} }}")
+            ws(inout o, "        if bytes.eq(t.copy(), {tq}.bytes()) {{ op = {i} }}")
             i += 1
         }
         w(inout o, r#"    }"#)

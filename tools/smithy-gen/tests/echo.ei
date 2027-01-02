@@ -2,7 +2,6 @@
 //!
 //! Two lines of it.
 
-import core.sys
 import std.bytes
 import std.time
 import http
@@ -19,7 +18,7 @@ type Client = { cfg: runtime.Config, svc: runtime.Service }
 
 /// A client with the settings in `cfg`.
 fn new(cfg: runtime.Config) -> Result[Client, String] {
-    let rules = partitions.ruleset(sys.lit(RULES))?
+    let rules = partitions.ruleset(RULES.bytes())?
     Ok(Client(cfg, runtime.Service(String.from("EchoB"), String.from(""), client.RestJson1, String.from("1"), rules, String.from("EchoB"), false)))
 }
 
@@ -72,11 +71,11 @@ private fn js_ValueShape(inout w: json.Writer, v: ValueShape) {
     w.begin_object()
     match v {
         ValueShape_text(x) => {
-            w.key(sys.lit("text"))
+            w.key("text".bytes())
             w.string(x.bytes())
         }
         ValueShape_nothing => {
-            w.key(sys.lit("nothing"))
+            w.key("nothing".bytes())
             w.begin_object()
             w.end_object()
         }
@@ -122,7 +121,7 @@ private fn js_PingInput(inout w: json.Writer, v: PingInput) {
     w.begin_object()
     match v.mode {
         Some(x) => {
-            w.key(sys.lit("mode"))
+            w.key("mode".bytes())
             js_ValueShape(inout w, x)
         }
         None => {}
@@ -182,7 +181,7 @@ fn ping(c: Client, input: PingInput) -> Result[(), client.Error] uses net, io, c
     let mut w = json.writer()
     js_PingInput(inout w, input)
     req.body = w.out
-    req.header("Content-Type", sys.lit("application/json"))
+    req.header("Content-Type", "application/json".bytes())
     let resp = runtime.invoke(c.cfg, c.svc, req)?
     let _unused = resp.status
     Ok(())

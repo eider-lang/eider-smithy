@@ -50,7 +50,7 @@ import json
 import smithy.model
 import smithy.idl
 
-fn read(path: str) -> List[u8] uses fs { fs.read(sys.lit(path)).unwrap() }
+fn read(path: str) -> List[u8] uses fs { fs.read(path.bytes()).unwrap() }
 
 fn first_diff(a: List[u8], b: List[u8]) -> String {
     let la = bytes.split(a, 10)

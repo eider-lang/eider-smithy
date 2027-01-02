@@ -19,7 +19,6 @@
 //! values are shape ids and resolve the same way. IDL 1.0's `set` is read as a list with
 //! `@uniqueItems`; 1.0's other upgrades (boxing, defaults of primitives) are not made.
 
-import core.sys
 import std.bytes
 import std.encoding
 import std.time
@@ -80,7 +79,7 @@ fn parse(src: List[u8], file: String) -> Result[json.Doc, Error] {
 }
 
 private fn start(src: List[u8], file: String, pre: Map[String, bool], defined: Map[String, bool], collect: bool) -> P {
-    P(src, 0, file, json.new_doc(), List.new(), Map.new(), defined, pre, collect, List.new(), List.new(), List.new(), List.new(), List.new(), List.new(), sys.lit("2.0"), sys.lit("Input"), sys.lit("Output"), List.new(), 0)
+    P(src, 0, file, json.new_doc(), List.new(), Map.new(), defined, pre, collect, List.new(), List.new(), List.new(), List.new(), List.new(), List.new(), "2.0".bytes(), "Input".bytes(), "Output".bytes(), List.new(), 0)
 }
 
 private fn txt(b: List[u8]) -> String { String.from_bytes(b).unwrap_or(String.from("?")) }
@@ -186,7 +185,7 @@ private fn ident(inout p: P) -> Result[List[u8], Error] {
 }
 
 private fn kw(p: P, word: str) -> bool {
-    let w = sys.lit(word)
+    let w = word.bytes()
     if p.i + w.len() > p.src.len() { return false }
     if !bytes.eq(bytes.slice(p.src, p.i, p.i + w.len()), w) { return false }
     let n = at(p, w.len())
@@ -237,7 +236,7 @@ private fn resolve(p: P, raw: List[u8]) -> List[u8] {
                 if p.defined.get(txt(root.copy())).is_some() {
                     abs_id(p, root.copy())
                 } else if p.prelude.get(txt(root.copy())).is_some() {
-                    let mut x = sys.lit("smithy.api#")
+                    let mut x = "smithy.api#".bytes()
                     bytes.append(inout x, root.copy())
                     x
                 } else {
@@ -265,7 +264,7 @@ private fn empty_obj(inout p: P) -> u32 { json.new_object(inout p.d, List.new(),
 /// `{"target": id}`.
 private fn target_node(inout p: P, id: List[u8]) -> u32 {
     let t = str_node(inout p, id)
-    obj(inout p, List[sys.lit("target")], List[t])
+    obj(inout p, List["target".bytes()], List[t])
 }
 
 // ------------------------------------------------------------------ node values
@@ -517,8 +516,8 @@ private fn tagged(inout p: P) -> Result[u32, Error] {
     let mut raw = if block { text_block(text_block_raw(inout p)?) } else { quoted_raw(inout p)? }
     // a tagged text block's closing `"""` on its own line adds no newline (as Smithy reads it)
     if block && raw.len() > 0 && raw[raw.len() - 1] == 10 { raw = bytes.slice(raw, 0, raw.len() - 1) }
-    if bytes.eq(tag, sys.lit("re")) { return Ok(str_node(inout p, raw)) }
-    if bytes.eq(tag, sys.lit("b")) {
+    if bytes.eq(tag, "re".bytes()) { return Ok(str_node(inout p, raw)) }
+    if bytes.eq(tag, "b".bytes()) {
         let mut b: List[u8] = List.new()
         let mut k: usize = 0
         while k < raw.len() {
@@ -539,7 +538,7 @@ private fn tagged(inout p: P) -> Result[u32, Error] {
         }
         return Ok(str_node(inout p, encoding.base64(b).bytes()))
     }
-    if bytes.eq(tag, sys.lit("hex")) {
+    if bytes.eq(tag, "hex".bytes()) {
         // whitespace between digits, and `#` comments to the end of a line, are allowed
         let mut digits: List[u8] = List.new()
         let mut comment = false
@@ -555,7 +554,7 @@ private fn tagged(inout p: P) -> Result[u32, Error] {
         }
         return Ok(str_node(inout p, encoding.base64(b).bytes()))
     }
-    if bytes.eq(tag, sys.lit("timestamp")) {
+    if bytes.eq(tag, "timestamp".bytes()) {
         let t = match time.parse_timestamp(raw) {
             Ok(x) => x
             Err(_) => return Err(fail(p, "not a timestamp"))
@@ -668,17 +667,17 @@ private fn struct_body(p: P) -> bool {
 private fn add_docs(inout p: P, inout t: Traits, docs: List[List[u8]]) {
     if docs.len() == 0 { return }
     for k in t.keys {
-        if bytes.eq(k, sys.lit("smithy.api#documentation")) { return }
+        if bytes.eq(k, "smithy.api#documentation".bytes()) { return }
     }
-    let v = str_node(inout p, bytes.join(docs, sys.lit("\n")))
-    t.keys.push(sys.lit("smithy.api#documentation"))
+    let v = str_node(inout p, bytes.join(docs, "\n".bytes()))
+    t.keys.push("smithy.api#documentation".bytes())
     t.vals.push(v)
 }
 
 private fn put_traits(inout p: P, inout keys: List[List[u8]], inout vals: List[u32], t: Traits) {
     if t.keys.len() == 0 { return }
     let o = obj(inout p, t.keys, t.vals)
-    keys.push(sys.lit("traits"))
+    keys.push("traits".bytes())
     vals.push(o)
 }
 
@@ -697,9 +696,9 @@ private fn run(inout p: P) -> Result[(), Error] {
             ws(inout p)
             let v = node(inout p)?
             let s = json.as_str(p.d, v).unwrap_or(List.new())
-            if bytes.eq(k, sys.lit("version")) { p.version = s }
-            else if bytes.eq(k, sys.lit("operationInputSuffix")) { p.in_suffix = s }
-            else if bytes.eq(k, sys.lit("operationOutputSuffix")) { p.out_suffix = s }
+            if bytes.eq(k, "version".bytes()) { p.version = s }
+            else if bytes.eq(k, "operationInputSuffix".bytes()) { p.in_suffix = s }
+            else if bytes.eq(k, "operationOutputSuffix".bytes()) { p.out_suffix = s }
             continue
         }
         if kw(p, "metadata") {
@@ -792,7 +791,7 @@ private fn apply_stmt(inout p: P) -> Result[(), Error] {
 
 private fn is_simple(k: List[u8]) -> bool {
     for s in List["blob", "boolean", "document", "string", "byte", "short", "integer", "long", "float", "double", "bigInteger", "bigDecimal", "timestamp"] {
-        if bytes.eq(k, sys.lit(s)) { return true }
+        if bytes.eq(k, s.bytes()) { return true }
     }
     false
 }
@@ -852,47 +851,47 @@ private fn shape(inout p: P, kind: List[u8], t: Traits) -> Result[(), Error] {
     let mut traits = t.copy()
     let mut ty = kind.copy()
     let tn = str_node(inout p, ty.copy())
-    keys.push(sys.lit("type"))
+    keys.push("type".bytes())
     vals.push(tn)
     if is_simple(kind.copy()) {
         let mx = mixins(inout p)?
         if mx.len() > 0 {
             let a = json.new_array(inout p.d, mx)
-            keys.push(sys.lit("mixins"))
+            keys.push("mixins".bytes())
             vals.push(a)
         }
-    } else if bytes.eq(kind, sys.lit("enum")) || bytes.eq(kind, sys.lit("intEnum")) {
+    } else if bytes.eq(kind, "enum".bytes()) || bytes.eq(kind, "intEnum".bytes()) {
         let mx = mixins(inout p)?
         if mx.len() > 0 {
             let a = json.new_array(inout p.d, mx)
-            keys.push(sys.lit("mixins"))
+            keys.push("mixins".bytes())
             vals.push(a)
         }
         ws(inout p)
-        let m = enum_members(inout p, bytes.eq(kind, sys.lit("enum")))?
-        keys.push(sys.lit("members"))
+        let m = enum_members(inout p, bytes.eq(kind, "enum".bytes()))?
+        keys.push("members".bytes())
         vals.push(m)
-    } else if bytes.eq(ty, sys.lit("list")) || bytes.eq(ty, sys.lit("set")) || bytes.eq(kind, sys.lit("map")) || bytes.eq(kind, sys.lit("structure")) || bytes.eq(kind, sys.lit("union")) {
+    } else if bytes.eq(ty, "list".bytes()) || bytes.eq(ty, "set".bytes()) || bytes.eq(kind, "map".bytes()) || bytes.eq(kind, "structure".bytes()) || bytes.eq(kind, "union".bytes()) {
         let res = for_resource(inout p)?
         let mx = mixins(inout p)?
         if mx.len() > 0 {
             let a = json.new_array(inout p.d, mx)
-            keys.push(sys.lit("mixins"))
+            keys.push("mixins".bytes())
             vals.push(a)
         }
         match res {
             Some(r) => {
                 let rn = str_node(inout p, r)
-                keys.push(sys.lit("$for"))
+                keys.push("$for".bytes())
                 vals.push(rn)
             }
             None => {}
         }
         ws(inout p)
         let (mk, mv) = members(inout p, name.copy())?
-        if bytes.eq(ty, sys.lit("structure")) || bytes.eq(ty, sys.lit("union")) {
+        if bytes.eq(ty, "structure".bytes()) || bytes.eq(ty, "union".bytes()) {
             let o = obj(inout p, mk, mv)
-            keys.push(sys.lit("members"))
+            keys.push("members".bytes())
             vals.push(o)
         } else {
             for k in 0..mk.len() {
@@ -900,22 +899,22 @@ private fn shape(inout p: P, kind: List[u8], t: Traits) -> Result[(), Error] {
                 vals.push(mv[k])
             }
         }
-    } else if bytes.eq(kind, sys.lit("service")) || bytes.eq(kind, sys.lit("resource")) {
+    } else if bytes.eq(kind, "service".bytes()) || bytes.eq(kind, "resource".bytes()) {
         let mx = mixins(inout p)?
         if mx.len() > 0 {
             let a = json.new_array(inout p.d, mx)
-            keys.push(sys.lit("mixins"))
+            keys.push("mixins".bytes())
             vals.push(a)
         }
         ws(inout p)
         if peek(p) != 123 { return Err(fail(p, "expected `{{` opening a service or resource")) }
         let body = node(inout p)?
         entity(inout p, body, inout keys, inout vals)
-    } else if bytes.eq(kind, sys.lit("operation")) {
+    } else if bytes.eq(kind, "operation".bytes()) {
         let mx = mixins(inout p)?
         if mx.len() > 0 {
             let a = json.new_array(inout p.d, mx)
-            keys.push(sys.lit("mixins"))
+            keys.push("mixins".bytes())
             vals.push(a)
         }
         ws(inout p)
@@ -952,14 +951,14 @@ private fn enum_members(inout p: P, is_string: bool) -> Result[u32, Error] {
             p.i += 1
             ws(inout p)
             let v = node(inout p)?
-            t.keys.push(sys.lit("smithy.api#enumValue"))
+            t.keys.push("smithy.api#enumValue".bytes())
             t.vals.push(v)
             has_value = true
         }
         if has_value && !is_string {}
         add_docs(inout p, inout t, docs)
-        let tg = str_node(inout p, sys.lit("smithy.api#Unit"))
-        let mut mk = List[sys.lit("target")]
+        let tg = str_node(inout p, "smithy.api#Unit".bytes())
+        let mut mk = List["target".bytes()]
         let mut mv = List[tg]
         put_traits(inout p, inout mk, inout mv, t)
         keys.push(name)
@@ -978,7 +977,7 @@ private fn synth_part(p: P, id: List[u8]) -> List[u8] {
             let local = bytes.slice(id, k + 1, id.len())
             if bytes.eq(ns.copy(), p.ns.copy()) { return local }
             let mut out: List[u8] = List.new()
-            if !bytes.eq(ns.copy(), sys.lit("smithy.api")) {
+            if !bytes.eq(ns.copy(), "smithy.api".bytes()) {
                 for c in ns { out.push(if c == 46 { 95 } else { c }) }
             }
             out.push(95)
@@ -991,7 +990,7 @@ private fn synth_part(p: P, id: List[u8]) -> List[u8] {
 
 private fn synth_traits(inout p: P) -> u32 {
     let e = empty_obj(inout p)
-    obj(inout p, List[sys.lit("smithy.api#synthetic")], List[e])
+    obj(inout p, List["smithy.api#synthetic".bytes()], List[e])
 }
 
 /// A member's target: a shape id, or IDL 2.1's inline `[T]` and `{K: V}`, which define
@@ -1003,15 +1002,15 @@ private fn target_ref(inout p: P) -> Result[List[u8], Error] {
         let inner = target_ref(inout p)?
         ws(inout p)
         expect(inout p, 93, "`]` closing an inline list")?
-        let mut name = sys.lit("_SyntheticListOf_")
+        let mut name = "_SyntheticListOf_".bytes()
         bytes.append(inout name, synth_part(p, inner.copy()))
         let id = abs_id(p, name.copy())
         if !known(p, id.copy()) {
             define(inout p, name)
-            let ty = str_node(inout p, sys.lit("list"))
+            let ty = str_node(inout p, "list".bytes())
             let m = target_node(inout p, inner)
             let tr = synth_traits(inout p)
-            let o = obj(inout p, List[sys.lit("type"), sys.lit("member"), sys.lit("traits")], List[ty, m, tr])
+            let o = obj(inout p, List["type".bytes(), "member".bytes(), "traits".bytes()], List[ty, m, tr])
             add_shape(inout p, id.copy(), o)?
         }
         return Ok(id)
@@ -1026,18 +1025,18 @@ private fn target_ref(inout p: P) -> Result[List[u8], Error] {
         let v = target_ref(inout p)?
         ws(inout p)
         expect(inout p, 125, "`}}` closing an inline map")?
-        let mut name = sys.lit("_SyntheticMapOf_")
+        let mut name = "_SyntheticMapOf_".bytes()
         bytes.append(inout name, synth_part(p, k.copy()))
-        bytes.append(inout name, sys.lit("_To__"))
+        bytes.append(inout name, "_To__".bytes())
         bytes.append(inout name, synth_part(p, v.copy()))
         let id = abs_id(p, name.copy())
         if !known(p, id.copy()) {
             define(inout p, name)
-            let ty = str_node(inout p, sys.lit("map"))
+            let ty = str_node(inout p, "map".bytes())
             let kn = target_node(inout p, k)
             let vn = target_node(inout p, v)
             let tr = synth_traits(inout p)
-            let o = obj(inout p, List[sys.lit("type"), sys.lit("key"), sys.lit("value"), sys.lit("traits")], List[ty, kn, vn, tr])
+            let o = obj(inout p, List["type".bytes(), "key".bytes(), "value".bytes(), "traits".bytes()], List[ty, kn, vn, tr])
             add_shape(inout p, id.copy(), o)?
         }
         return Ok(id)
@@ -1077,7 +1076,7 @@ private fn members(inout p: P, owner: List[u8]) -> Result[(List[List[u8]], List[
             expect(inout p, 46, "`.` after a member index")?
             ws(inout p)
             let n = number_text(inout p, digits)?
-            push_trait(inout p, inout t, sys.lit("smithy.protocols#idx"), n)?
+            push_trait(inout p, inout t, "smithy.protocols#idx".bytes(), n)?
         }
         let mut mk: List[List[u8]] = List.new()
         let mut mv: List[u32] = List.new()
@@ -1085,7 +1084,7 @@ private fn members(inout p: P, owner: List[u8]) -> Result[(List[List[u8]], List[
             p.i += 1
             let nm = ident(inout p)?
             let tv = json.new_bool(inout p.d, true)
-            mk.push(sys.lit("$elided"))
+            mk.push("$elided".bytes())
             mv.push(tv)
             nm
         } else {
@@ -1095,7 +1094,7 @@ private fn members(inout p: P, owner: List[u8]) -> Result[(List[List[u8]], List[
             ws(inout p)
             let tg = target_ref(inout p)?
             let tn = str_node(inout p, tg)
-            mk.push(sys.lit("target"))
+            mk.push("target".bytes())
             mv.push(tn)
             nm
         }
@@ -1104,7 +1103,7 @@ private fn members(inout p: P, owner: List[u8]) -> Result[(List[List[u8]], List[
             p.i += 1
             ws(inout p)
             let v = node(inout p)?
-            push_trait(inout p, inout t, sys.lit("smithy.api#default"), v)?
+            push_trait(inout p, inout t, "smithy.api#default".bytes(), v)?
         }
         add_docs(inout p, inout t, docs)
         put_traits(inout p, inout mk, inout mv, t)
@@ -1126,8 +1125,8 @@ private fn operation(inout p: P, name: List[u8], inout keys: List[List[u8]], ino
         }
         let prop = ident(inout p)?
         ws(inout p)
-        if bytes.eq(prop, sys.lit("input")) || bytes.eq(prop, sys.lit("output")) {
-            let is_in = bytes.eq(prop, sys.lit("input"))
+        if bytes.eq(prop, "input".bytes()) || bytes.eq(prop, "output".bytes()) {
+            let is_in = bytes.eq(prop, "input".bytes())
             let id = if peek(p) == 58 && at(p, 1) == 61 {
                 p.i += 2
                 ws(inout p)
@@ -1140,30 +1139,30 @@ private fn operation(inout p: P, name: List[u8], inout keys: List[List[u8]], ino
                 bytes.append(inout sname, if is_in { p.in_suffix.copy() } else { p.out_suffix.copy() })
                 define(inout p, sname.copy())
                 let (mk, mv) = members(inout p, sname.copy())?
-                let tr = if is_in { sys.lit("smithy.api#input") } else { sys.lit("smithy.api#output") }
+                let tr = if is_in { "smithy.api#input".bytes() } else { "smithy.api#output".bytes() }
                 let e = empty_obj(inout p)
                 push_trait(inout p, inout t, tr, e)?
                 add_docs(inout p, inout t, docs)
                 let mut sk: List[List[u8]] = List.new()
                 let mut sv: List[u32] = List.new()
-                let ty = str_node(inout p, sys.lit("structure"))
-                sk.push(sys.lit("type"))
+                let ty = str_node(inout p, "structure".bytes())
+                sk.push("type".bytes())
                 sv.push(ty)
                 if mx.len() > 0 {
                     let a = json.new_array(inout p.d, mx)
-                    sk.push(sys.lit("mixins"))
+                    sk.push("mixins".bytes())
                     sv.push(a)
                 }
                 match res {
                     Some(r) => {
                         let rn = str_node(inout p, r)
-                        sk.push(sys.lit("$for"))
+                        sk.push("$for".bytes())
                         sv.push(rn)
                     }
                     None => {}
                 }
                 let mo = obj(inout p, mk, mv)
-                sk.push(sys.lit("members"))
+                sk.push("members".bytes())
                 sv.push(mo)
                 put_traits(inout p, inout sk, inout sv, t)
                 let so = obj(inout p, sk, sv)
@@ -1179,7 +1178,7 @@ private fn operation(inout p: P, name: List[u8], inout keys: List[List[u8]], ino
             let tn = target_node(inout p, id)
             keys.push(prop)
             vals.push(tn)
-        } else if bytes.eq(prop, sys.lit("errors")) {
+        } else if bytes.eq(prop, "errors".bytes()) {
             expect(inout p, 58, "`:` after errors")?
             ws(inout p)
             expect(inout p, 91, "`[` opening the errors")?
@@ -1214,9 +1213,9 @@ private fn entity(inout p: P, body: u32, inout keys: List[List[u8]], inout vals:
         let key_node = json.key_at(p.d, body, k).unwrap()
         let key = json.as_str(p.d, key_node).unwrap_or(List.new())
         let v = json.val_at(p.d, body, k).unwrap()
-        let list_of = bytes.eq(key, sys.lit("operations")) || bytes.eq(key, sys.lit("resources")) || bytes.eq(key, sys.lit("errors")) || bytes.eq(key, sys.lit("collectionOperations"))
-        let one = bytes.eq(key, sys.lit("create")) || bytes.eq(key, sys.lit("put")) || bytes.eq(key, sys.lit("read")) || bytes.eq(key, sys.lit("update")) || bytes.eq(key, sys.lit("delete")) || bytes.eq(key, sys.lit("list"))
-        let map_of = bytes.eq(key, sys.lit("identifiers")) || bytes.eq(key, sys.lit("properties"))
+        let list_of = bytes.eq(key, "operations".bytes()) || bytes.eq(key, "resources".bytes()) || bytes.eq(key, "errors".bytes()) || bytes.eq(key, "collectionOperations".bytes())
+        let one = bytes.eq(key, "create".bytes()) || bytes.eq(key, "put".bytes()) || bytes.eq(key, "read".bytes()) || bytes.eq(key, "update".bytes()) || bytes.eq(key, "delete".bytes()) || bytes.eq(key, "list".bytes())
+        let map_of = bytes.eq(key, "identifiers".bytes()) || bytes.eq(key, "properties".bytes())
         if list_of && json.kind(p.d, v) == json.ARRAY {
             let mut items: List[u32] = List.new()
             for j in 0..json.len(p.d, v) {
@@ -1260,9 +1259,9 @@ private fn finish(inout p: P) -> json.Doc {
         sv.push(p.shape_nodes[k])
     }
     for a in p.applies {
-        let ty = str_node(inout p, sys.lit("apply"))
+        let ty = str_node(inout p, "apply".bytes())
         let tr = obj(inout p, a.keys.copy(), a.vals.copy())
-        let o = obj(inout p, List[sys.lit("type"), sys.lit("traits")], List[ty, tr])
+        let o = obj(inout p, List["type".bytes(), "traits".bytes()], List[ty, tr])
         // an apply to a shape this file defines stays a separate entry only if that id isn't
         // taken; smithy.model merges applies either way
         let mut taken = false
@@ -1270,7 +1269,7 @@ private fn finish(inout p: P) -> json.Doc {
             if bytes.eq(s, a.id) { taken = true }
         }
         if taken {
-            let mut alt = sys.lit("$apply:")
+            let mut alt = "$apply:".bytes()
             bytes.append(inout alt, a.id.copy())
             sk.push(alt)
         } else {
@@ -1281,7 +1280,7 @@ private fn finish(inout p: P) -> json.Doc {
     let shapes = obj(inout p, sk, sv)
     let meta = obj(inout p, p.meta_k.copy(), p.meta_v.copy())
     let ver = str_node(inout p, p.version.copy())
-    let root = obj(inout p, List[sys.lit("smithy"), sys.lit("metadata"), sys.lit("shapes")], List[ver, meta, shapes])
+    let root = obj(inout p, List["smithy".bytes(), "metadata".bytes(), "shapes".bytes()], List[ver, meta, shapes])
     p.d.root = root
     p.d.copy()
 }

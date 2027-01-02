@@ -1,36 +1,35 @@
-import core.sys
 import std.bytes
 import std.io
 import smithy.xml
 
 fn show(d: xml.Doc, id: u32, depth: u32) uses io {
     let mut l: List[u8] = List.new()
-    for _ in 0..depth { bytes.append(inout l, sys.lit("  ")) }
+    for _ in 0..depth { bytes.append(inout l, "  ".bytes()) }
     bytes.append(inout l, xml.name_of(d, id))
     for a in xml.attrs(d, id) {
         l.push(32)
         bytes.append(inout l, a.name)
-        bytes.append(inout l, sys.lit("=["))
+        bytes.append(inout l, "=[".bytes())
         bytes.append(inout l, a.value)
         l.push(93)
     }
     let t = bytes.trim(xml.text(d, id))
     if t.len() > 0 {
-        bytes.append(inout l, sys.lit(" text=["))
+        bytes.append(inout l, " text=[".bytes())
         bytes.append(inout l, t)
         l.push(93)
     }
-    bytes.append(inout l, sys.lit(" @"))
+    bytes.append(inout l, " @".bytes())
     bytes.append(inout l, bytes.from_u64(xml.line(d, id) as u64))
     io.outln(l)
     for c in xml.children(d, id) { show(d, c, depth + 1) }
 }
 
 fn dump(src: str) uses io {
-    match xml.parse(sys.lit(src)) {
+    match xml.parse(src.bytes()) {
         Ok(d) => show(d, xml.root(d), 0)
         Err(e) => {
-            let mut l = sys.lit("error ")
+            let mut l = "error ".bytes()
             bytes.append(inout l, xml.error_text(e))
             io.outln(l)
         }
@@ -49,7 +48,7 @@ fn main() uses io {
     // an STS response, as AWS sends it
     let sts = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<GetCallerIdentityResponse xmlns=\"https://sts.amazonaws.com/doc/2011-06-15/\">\n  <GetCallerIdentityResult>\n    <Arn>arn:aws:iam::123456789012:user/Alice</Arn>\n    <UserId>AIDAEXAMPLE</UserId>\n    <Account>123456789012</Account>\n  </GetCallerIdentityResult>\n  <ResponseMetadata>\n    <RequestId>01234567-89ab-cdef-0123-456789abcdef</RequestId>\n  </ResponseMetadata>\n</GetCallerIdentityResponse>\n"
     dump(sts)
-    match xml.parse(sys.lit(sts)) {
+    match xml.parse(sts.bytes()) {
         Ok(d) => {
             match xml.child(d, xml.root(d), "GetCallerIdentityResult") {
                 Some(r) => opt(xml.child_text(d, r, "Arn"))
@@ -70,7 +69,7 @@ fn main() uses io {
     print("--")
     // prefixes, entities, character references, CDATA, comments, empty elements
     dump("<s3:List xmlns:s3=\"urn:x\"><s3:Key>a&amp;b &lt;c&gt; &#65;&#x42;&#xe9;</s3:Key><!-- c --><Empty/><E a='1' b=\"x&quot;y\"/><C><![CDATA[<raw> & ]]></C></s3:List>")
-    match xml.parse(sys.lit("<a:R xmlns:a=\"u\"><a:K>1</a:K><K>2</K><a:K>3</a:K></a:R>")) {
+    match xml.parse("<a:R xmlns:a=\"u\"><a:K>1</a:K><K>2</K><a:K>3</a:K></a:R>".bytes()) {
         Ok(d) => {
             for k in xml.children_named(d, xml.root(d), "K") { io.outln(xml.text(d, k)) }
             io.outln(xml.local_name(d, xml.root(d)))
@@ -98,10 +97,10 @@ fn main() uses io {
     dump("")
     // writing
     let mut w = xml.writer_with_declaration()
-    xml.start(inout w, sys.lit("PutThing"))
-    xml.attr_put(inout w, sys.lit("xmlns"), sys.lit("urn:a\"b\"\n"))
-    xml.leaf(inout w, sys.lit("Name"), sys.lit("a < b & c > d"))
-    xml.start(inout w, sys.lit("Empty"))
+    xml.start(inout w, "PutThing".bytes())
+    xml.attr_put(inout w, "xmlns".bytes(), "urn:a\"b\"\n".bytes())
+    xml.leaf(inout w, "Name".bytes(), "a < b & c > d".bytes())
+    xml.start(inout w, "Empty".bytes())
     xml.end(inout w)
     xml.end(inout w)
     match xml.finish(w) {
@@ -119,13 +118,13 @@ fn main() uses io {
         None => print("finish failed")
     }
     let mut bad = xml.writer()
-    xml.start(inout bad, sys.lit("a"))
+    xml.start(inout bad, "a".bytes())
     match xml.finish(bad) {
         Some(_) => print("unclosed accepted?")
         None => print("unclosed refused")
     }
     let mut bad2 = xml.writer()
-    xml.start(inout bad2, sys.lit("1a"))
+    xml.start(inout bad2, "1a".bytes())
     xml.end(inout bad2)
     match xml.finish(bad2) {
         Some(_) => print("bad name accepted?")

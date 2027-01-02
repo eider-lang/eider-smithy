@@ -1,7 +1,6 @@
 // The generated client against the generated server, over a loopback connection, and the
 // requests a generated client can't make: what the server refuses, and with what.
 
-import core.sys
 import std.bytes
 import std.io
 import std.net
@@ -25,9 +24,9 @@ fn say(label: str, v: String) uses io {
 }
 
 fn raw(port: i32, method: str, target: str, ct: str, body: str) uses io, net, clock {
-    let mut req = http.request(method, sys.lit(target))
-    if ct.len() > 0 { req.headers.push(http.Header(sys.lit("Content-Type"), sys.lit(ct))) }
-    req.body = sys.lit(body)
+    let mut req = http.request(method, target.bytes())
+    if ct.len() > 0 { req.headers.push(http.Header("Content-Type".bytes(), ct.bytes())) }
+    req.body = body.bytes()
     req.keep_alive = false
     match web.fetch(net.ipv4(127, 0, 0, 1, port), req, time.after_ms(20000)) {
         Ok(r) => {
@@ -42,16 +41,16 @@ fn raw(port: i32, method: str, target: str, ct: str, body: str) uses io, net, cl
 // a server that lets in only callers with a key, and reads nothing from the others
 fn guarded() uses net, io, clock, threads, fs {
     let h = server.guarded(store.new(), |op: str, r: http.Request| -> Option[http.Response] {
-        if !bytes.eq(http.find_s(r.headers, "x-key").unwrap_or(List.new()), sys.lit("let-me-in")) {
+        if !bytes.eq(http.find_s(r.headers, "x-key").unwrap_or(List.new()), "let-me-in".bytes()) {
             return Some(server.refuse(401, "UnrecognizedClientException", "no valid key"))
         }
         if op == "PutNote" { return Some(server.err_Forbidden(server.Forbidden(Some(s("this key only reads"))))) }
         None
     })
     for (method, target, key) in [("GET", "/notes", ""), ("GET", "/notes", "let-me-in"), ("PUT", "/notes/a1", "let-me-in"), ("GET", "/nothing", "")] {
-        let mut req = http.request(method, sys.lit(target))
-        if key.len() > 0 { req.headers.push(http.Header(sys.lit("X-Key"), sys.lit(key))) }
-        req.body = sys.lit("not even JSON")
+        let mut req = http.request(method, target.bytes())
+        if key.len() > 0 { req.headers.push(http.Header("X-Key".bytes(), key.bytes())) }
+        req.body = "not even JSON".bytes()
         let r = h(req)
         let text = String.from_bytes(r.body.copy()).unwrap()
         io.outln("guarded {method} {target}: {r.status} {text}".bytes())

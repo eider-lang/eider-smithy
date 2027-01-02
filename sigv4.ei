@@ -2,7 +2,6 @@
 //! `smithy.authn` needs to sign a generated client's request and to check one at a server.
 //! The path is normalized and URI-encoded once more (every service's rule but S3's).
 
-import core.sys
 import std.bytes
 import std.encoding
 import std.sort
@@ -61,14 +60,14 @@ fn uri_decode(s: List[u8]) -> List[u8] {
 private fn canonical_path(path: List[u8]) -> List[u8] {
     let mut kept: List[List[u8]] = List.new()
     for seg in bytes.split(path, 47) {
-        if seg.len() == 0 || bytes.eq(seg, sys.lit(".")) { continue }
-        if bytes.eq(seg, sys.lit("..")) {
+        if seg.len() == 0 || bytes.eq(seg, ".".bytes()) { continue }
+        if bytes.eq(seg, "..".bytes()) {
             if kept.len() > 0 { kept.pop() }
         } else {
             kept.push(seg)
         }
     }
-    let mut out = sys.lit("/")
+    let mut out = "/".bytes()
     for i in 0..kept.len() {
         bytes.append(inout out, kept[i])
         if i + 1 < kept.len() || (path.len() > 0 && path[path.len() - 1] == 47) { out.push(47) }
@@ -199,7 +198,7 @@ fn scope(date: List[u8], region: List[u8], service: List[u8]) -> List[u8] {
     bytes.append(inout s, region)
     s.push(47)
     bytes.append(inout s, service)
-    bytes.append(inout s, sys.lit("/aws4_request"))
+    bytes.append(inout s, "/aws4_request".bytes())
     s
 }
 
@@ -215,13 +214,13 @@ fn signature(req: Request, secret: List[u8], stamp: List[u8], region: List[u8], 
     bytes.append(inout cr, req.payload_hash)
     let date = bytes.slice(stamp, 0, 8)
     let mut sts: List[u8] = List.new()
-    line(inout sts, sys.lit(ALGORITHM))
+    line(inout sts, ALGORITHM.bytes())
     line(inout sts, stamp)
     line(inout sts, scope(date, region, service))
     bytes.append(inout sts, hash(cr))
-    let mut k = sys.lit("AWS4")
+    let mut k = "AWS4".bytes()
     bytes.append(inout k, secret)
-    let key = hmac(hmac(hmac(hmac(k, date), region), service), sys.lit("aws4_request"))
+    let key = hmac(hmac(hmac(hmac(k, date), region), service), "aws4_request".bytes())
     encoding.hex(hmac(key, sts)).bytes()
 }
 

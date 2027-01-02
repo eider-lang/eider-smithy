@@ -16,7 +16,6 @@
 //! and processing instructions (the `<?xml ...?>` declaration among them) are skipped.
 //! Namespaces are kept as written: `xmlns` declarations are ordinary attributes.
 
-import core.sys
 import std.bytes
 
 /// The deepest nesting `parse` accepts.
@@ -70,7 +69,7 @@ private fn bump(inout p: P) {
 
 /// Whether the input at the cursor starts with `s`.
 private fn looking_at(p: P, s: str) -> bool {
-    let t = sys.lit(s)
+    let t = s.bytes()
     if p.i + t.len() > p.src.len() { return false }
     for k in 0..t.len() {
         if p.src[p.i + k] != t[k] { return false }
@@ -90,7 +89,7 @@ private fn space(inout p: P) {
 private fn skip_past(inout p: P, end: str, what: str) -> Result[bool, Error] {
     while !at_end(p) {
         if looking_at(p, end) {
-            skip(inout p, sys.lit(end).len())
+            skip(inout p, end.bytes().len())
             return Ok(true)
         }
         bump(inout p)
@@ -179,15 +178,15 @@ private fn reference(inout p: P, inout out: List[u8]) -> Result[bool, Error] {
     }
     if peek(p) != SEMI { return Err(fail(at, "unterminated entity reference")) }
     bump(inout p)
-    if bytes.eq(nm, sys.lit("lt")) {
+    if bytes.eq(nm, "lt".bytes()) {
         out.push(LT)
-    } else if bytes.eq(nm, sys.lit("gt")) {
+    } else if bytes.eq(nm, "gt".bytes()) {
         out.push(GT)
-    } else if bytes.eq(nm, sys.lit("amp")) {
+    } else if bytes.eq(nm, "amp".bytes()) {
         out.push(AMP)
-    } else if bytes.eq(nm, sys.lit("quot")) {
+    } else if bytes.eq(nm, "quot".bytes()) {
         out.push(QUOT)
-    } else if bytes.eq(nm, sys.lit("apos")) {
+    } else if bytes.eq(nm, "apos".bytes()) {
         out.push(APOS)
     } else {
         return Err(fail(at, "unknown entity (only lt, gt, amp, quot, apos and character references)"))
@@ -389,7 +388,7 @@ fn parent(d: Doc, id: u32) -> Option[u32] {
 
 /// The attribute named `n` (as written), if the element has it.
 fn attr(d: Doc, id: u32, n: str) -> Option[List[u8]] {
-    let want = sys.lit(n)
+    let want = n.bytes()
     for a in d.elems[id as usize].attrs {
         if bytes.eq(a.name, want) { return Some(a.value.copy()) }
     }
@@ -404,7 +403,7 @@ fn children(d: Doc, id: u32) -> List[u32] { d.elems[id as usize].children.copy()
 
 /// The first child element whose local name is `n`.
 fn child(d: Doc, id: u32, n: str) -> Option[u32] {
-    let want = sys.lit(n)
+    let want = n.bytes()
     for c in d.elems[id as usize].children {
         if bytes.eq(local(d.elems[c as usize].name), want) { return Some(c) }
     }
@@ -413,7 +412,7 @@ fn child(d: Doc, id: u32, n: str) -> Option[u32] {
 
 /// Every child element whose local name is `n`, in document order.
 fn children_named(d: Doc, id: u32, n: str) -> List[u32] {
-    let want = sys.lit(n)
+    let want = n.bytes()
     let mut out: List[u32] = List.new()
     for c in d.elems[id as usize].children {
         if bytes.eq(local(d.elems[c as usize].name), want) { out.push(c) }
@@ -433,7 +432,7 @@ fn child_text(d: Doc, id: u32, n: str) -> Option[List[u8]] {
 /// each step the first child of that name.
 fn path(d: Doc, id: u32, steps: str) -> Option[u32] {
     let mut at = id
-    for s in bytes.split(sys.lit(steps), SLASH) {
+    for s in bytes.split(steps.bytes(), SLASH) {
         let mut found = false
         for c in d.elems[at as usize].children {
             if bytes.eq(local(d.elems[c as usize].name), s) {
@@ -452,7 +451,7 @@ fn error_text(e: Error) -> List[u8] {
     let mut out = bytes.from_u64(e.line as u64)
     out.push(COLON)
     bytes.append(inout out, bytes.from_u64(e.col as u64))
-    bytes.append(inout out, sys.lit(": "))
+    bytes.append(inout out, ": ".bytes())
     bytes.append(inout out, e.msg.bytes())
     out
 }
@@ -467,7 +466,7 @@ fn writer() -> Writer { Writer(List.new(), List.new(), false, true) }
 
 /// A writer whose output starts with the `<?xml version="1.0" encoding="UTF-8"?>` declaration.
 fn writer_with_declaration() -> Writer {
-    Writer(sys.lit("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"), List.new(), false, true)
+    Writer("<?xml version=\"1.0\" encoding=\"UTF-8\"?>".bytes(), List.new(), false, true)
 }
 
 private fn close_tag(inout w: Writer) {
@@ -483,19 +482,19 @@ private fn close_tag(inout w: Writer) {
 fn escape_into(inout out: List[u8], s: List[u8], attr: bool) {
     for c in s {
         if c == AMP {
-            bytes.append(inout out, sys.lit("&amp;"))
+            bytes.append(inout out, "&amp;".bytes())
         } else if c == LT {
-            bytes.append(inout out, sys.lit("&lt;"))
+            bytes.append(inout out, "&lt;".bytes())
         } else if c == GT {
-            bytes.append(inout out, sys.lit("&gt;"))
+            bytes.append(inout out, "&gt;".bytes())
         } else if c == 13 {
-            bytes.append(inout out, sys.lit("&#xD;"))
+            bytes.append(inout out, "&#xD;".bytes())
         } else if attr && c == QUOT {
-            bytes.append(inout out, sys.lit("&quot;"))
+            bytes.append(inout out, "&quot;".bytes())
         } else if attr && c == 10 {
-            bytes.append(inout out, sys.lit("&#xA;"))
+            bytes.append(inout out, "&#xA;".bytes())
         } else if attr && c == 9 {
-            bytes.append(inout out, sys.lit("&#x9;"))
+            bytes.append(inout out, "&#x9;".bytes())
         } else {
             out.push(c)
         }
@@ -534,7 +533,7 @@ fn attr_put(inout w: Writer, n: List[u8], v: List[u8]) {
     if !w.in_tag || !valid_name(n) { w.ok = false }
     w.out.push(32)
     bytes.append(inout w.out, n)
-    bytes.append(inout w.out, sys.lit("=\""))
+    bytes.append(inout w.out, "=\"".bytes())
     escape_into(inout w.out, v, true)
     w.out.push(QUOT)
 }
@@ -554,10 +553,10 @@ fn end(inout w: Writer) {
     }
     let n = w.open.pop().unwrap()
     if w.in_tag {
-        bytes.append(inout w.out, sys.lit("/>"))
+        bytes.append(inout w.out, "/>".bytes())
         w.in_tag = false
     } else {
-        bytes.append(inout w.out, sys.lit("</"))
+        bytes.append(inout w.out, "</".bytes())
         bytes.append(inout w.out, n)
         w.out.push(GT)
     }

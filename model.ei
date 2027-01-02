@@ -14,7 +14,6 @@
 //! it already is merged when both values are lists (concatenated) or equal, an error otherwise;
 //! metadata merges the same way.
 
-import core.sys
 import std.bytes
 import std.sort
 import json
@@ -261,7 +260,7 @@ fn assemble(docs: List[json.Doc], with_prelude: bool) -> Result[Model, String] {
                 for i in 0..json.len(src, sh) {
                     let mut id = txt(json.as_str(src, json.key_at(src, sh, i).unwrap()).unwrap())
                     let node = json.val_at(src, sh, i).unwrap()
-                    if bytes.starts_with(id.bytes(), sys.lit("$apply:")) {
+                    if bytes.starts_with(id.bytes(), "$apply:".bytes()) {
                         id = txt(bytes.slice(id.bytes(), 7, id.len()))
                     }
                     if get_str(src, node, "type") == Some(s("apply")) {
@@ -312,8 +311,8 @@ private fn normalize(inout m: Model) {
         if sh.kind == s("operation") && sh.mixins.len() == 0 {
             for key in List["input", "output"] {
                 if prop(sh.copy(), key).is_none() {
-                    let u = json.new_string(inout m.doc, sys.lit("smithy.api#Unit"))
-                    let o = json.new_object(inout m.doc, List[sys.lit("target")], List[u])
+                    let u = json.new_string(inout m.doc, "smithy.api#Unit".bytes())
+                    let o = json.new_object(inout m.doc, List["target".bytes()], List[u])
                     props.push(Prop(s(key), o))
                 }
             }
@@ -536,17 +535,17 @@ fn kind(m: Model, id: String) -> String {
         None => {}
     }
     let b = id.bytes()
-    if !bytes.starts_with(b, sys.lit("smithy.api#")) { return String.from("") }
+    if !bytes.starts_with(b, "smithy.api#".bytes()) { return String.from("") }
     let local = txt(bytes.slice(b, 11, b.len()))
     for n in bytes.split(prelude.lists(), 32) {
         if bytes.eq(n, local.bytes()) { return String.from("list") }
     }
     let mut l = local.bytes()
-    if bytes.starts_with(l, sys.lit("Primitive")) { l = bytes.slice(l, 9, l.len()) }
+    if bytes.starts_with(l, "Primitive".bytes()) { l = bytes.slice(l, 9, l.len()) }
     if l.len() == 0 { return String.from("") }
-    if bytes.eq(local.bytes(), sys.lit("Unit")) { return String.from("structure") }
-    if bytes.eq(l, sys.lit("BigInteger")) { return String.from("bigInteger") }
-    if bytes.eq(l, sys.lit("BigDecimal")) { return String.from("bigDecimal") }
+    if bytes.eq(local.bytes(), "Unit".bytes()) { return String.from("structure") }
+    if bytes.eq(l, "BigInteger".bytes()) { return String.from("bigInteger") }
+    if bytes.eq(l, "BigDecimal".bytes()) { return String.from("bigDecimal") }
     let mut out = l.copy()
     if out[0] >= 65 && out[0] <= 90 { out[0] = out[0] + 32 }
     txt(out)
@@ -641,8 +640,8 @@ private fn flat_shape(m: Model, sh: Shape, inout d: json.Doc) -> Shape {
                 if p.key == s(key) { has = true }
             }
             if !has {
-                let u = json.new_string(inout d, sys.lit("smithy.api#Unit"))
-                let o = json.new_object(inout d, List[sys.lit("target")], List[u])
+                let u = json.new_string(inout d, "smithy.api#Unit".bytes())
+                let o = json.new_object(inout d, List["target".bytes()], List[u])
                 props.push(Prop(s(key), o))
             }
         }
@@ -780,11 +779,11 @@ private fn write_traits(inout out: List[u8], d: json.Doc, traits: List[Trait]) {
 
 private fn write_member(inout out: List[u8], d: json.Doc, x: Member) {
     out.push(123)
-    json.quote_into(inout out, sys.lit("target"))
+    json.quote_into(inout out, "target".bytes())
     out.push(58)
     json.quote_into(inout out, x.target.bytes())
     if x.traits.len() > 0 {
-        bytes.append(inout out, sys.lit(",\"traits\":"))
+        bytes.append(inout out, ",\"traits\":".bytes())
         write_traits(inout out, d, x.traits.copy())
     }
     out.push(125)
@@ -798,7 +797,7 @@ fn canonical(m: Model) -> List[u8] {
     shapes = sort.sort_by(shapes, |a: Shape, b: Shape| -> Ordering { cmp_str(a.id.copy(), b.id.copy()) })
     let mut out: List[u8] = List.new()
     for sh in shapes {
-        if bytes.starts_with(sh.id.bytes(), sys.lit("smithy.api#")) { continue }
+        if bytes.starts_with(sh.id.bytes(), "smithy.api#".bytes()) { continue }
         bytes.append(inout out, sh.id.bytes())
         out.push(32)
         write_shape(inout out, m, sh, true)
@@ -812,10 +811,10 @@ fn canonical(m: Model) -> List[u8] {
 fn to_json(m: Model) -> List[u8] {
     let mut shapes = m.shapes.copy()
     shapes = sort.sort_by(shapes, |a: Shape, b: Shape| -> Ordering { cmp_str(a.id.copy(), b.id.copy()) })
-    let mut out = sys.lit("{{\"smithy\":")
+    let mut out = "{{\"smithy\":".bytes()
     json.quote_into(inout out, m.version.bytes())
     if m.meta_keys.len() > 0 {
-        bytes.append(inout out, sys.lit(",\"metadata\":{{"))
+        bytes.append(inout out, ",\"metadata\":{{".bytes())
         for i in 0..m.meta_keys.len() {
             if i > 0 { out.push(44) }
             json.quote_into(inout out, m.meta_keys[i].bytes())
@@ -824,10 +823,10 @@ fn to_json(m: Model) -> List[u8] {
         }
         out.push(125)
     }
-    bytes.append(inout out, sys.lit(",\"shapes\":{{"))
+    bytes.append(inout out, ",\"shapes\":{{".bytes())
     let mut first = true
     for sh in shapes {
-        if bytes.starts_with(sh.id.bytes(), sys.lit("smithy.api#")) { continue }
+        if bytes.starts_with(sh.id.bytes(), "smithy.api#".bytes()) { continue }
         if !first { out.push(44) }
         first = false
         out.push(10)
@@ -835,7 +834,7 @@ fn to_json(m: Model) -> List[u8] {
         out.push(58)
         write_shape(inout out, m, sh, false)
     }
-    bytes.append(inout out, sys.lit("\n}}}}\n"))
+    bytes.append(inout out, "\n}}}}\n".bytes())
     out
 }
 
@@ -870,7 +869,7 @@ private fn write_shape(inout out: List[u8], m: Model, sh: Shape, sort_members: b
         b.push(91)
         for i in 0..sh.mixins.len() {
             if i > 0 { b.push(44) }
-            bytes.append(inout b, sys.lit("{{\"target\":"))
+            bytes.append(inout b, "{{\"target\":".bytes())
             json.quote_into(inout b, sh.mixins[i].bytes())
             b.push(125)
         }

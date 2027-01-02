@@ -8,7 +8,6 @@
 //! never a reason to try the next scheme or to carry on as anonymous. What refused it is not
 //! told to the caller.
 
-import core.sys
 import std.bytes
 import std.time
 import std.utf8
@@ -35,7 +34,7 @@ type Refusal = { status: i32, challenge: String }
 /// `response` with the refusal's `WWW-Authenticate` header.
 fn challenged(response: http.Response, r: Refusal) -> http.Response {
     let mut x = response.copy()
-    if !r.challenge.is_empty() { x.headers.push(http.Header(sys.lit("WWW-Authenticate"), r.challenge.bytes())) }
+    if !r.challenge.is_empty() { x.headers.push(http.Header("WWW-Authenticate".bytes(), r.challenge.bytes())) }
     x
 }
 
@@ -94,7 +93,7 @@ fn unclaimed(r: http.Request, optional: bool, key_in_query: bool, key_name: str,
 
 // whether the query has a parameter `name`, in any letter case
 private fn has_query(r: http.Request, name: str) -> bool {
-    let want = sigv4.lower(sys.lit(name))
+    let want = sigv4.lower(name.bytes())
     for part in bytes.split(r.query.copy(), 38) {
         if bytes.eq(sigv4.lower(sigv4.uri_decode(query_key(part))), want) { return true }
     }
@@ -114,8 +113,8 @@ private fn query_key(part: List[u8]) -> List[u8] {
 /// same keys signed for another service is taken.
 fn jwt_verifier(v: jwt.Validation, keys: jwt.KeySet, issuer: str, audience: str) -> auth.BearerVerifier uses clock {
     let mut strict = v.copy()
-    strict.issuer = Some(sys.lit(issuer))
-    strict.audience = Some(sys.lit(audience))
+    strict.issuer = Some(issuer.bytes())
+    strict.audience = Some(audience.bytes())
     auth.jwt_verifier(strict, keys)
 }
 
@@ -192,7 +191,7 @@ private fn key_values(r: http.Request, in_query: bool, name: str) -> List[List[u
                 Some(i) => (bytes.slice(part, 0, i), bytes.slice(part, i + 1, part.len()))
                 None => (part.copy(), List.new())
             }
-            if bytes.eq(sigv4.uri_decode(k), sys.lit(name)) { out.push(sigv4.uri_decode(v)) }
+            if bytes.eq(sigv4.uri_decode(k), name.bytes()) { out.push(sigv4.uri_decode(v)) }
         }
     } else {
         for h in r.headers {
@@ -282,7 +281,7 @@ private type Signed = { key_id: List[u8], scope: List[u8], names: List[List[u8]]
 
 // `AWS4-HMAC-SHA256 Credential=<id>/<scope>, SignedHeaders=a;b, Signature=<hex>`
 private fn parse_signed(value: List[u8]) -> Option[Signed] {
-    let lead = sys.lit(sigv4.ALGORITHM)
+    let lead = sigv4.ALGORITHM.bytes()
     if value.len() > auth.MAX_CREDENTIALS || !bytes.starts_with(value, lead) || value.len() <= lead.len() || value[lead.len()] != 32 { return None }
     let parts = bytes.split(bytes.slice(value, lead.len() + 1, value.len()), 44)
     if parts.len() != 3 { return None }
@@ -294,7 +293,7 @@ private fn parse_signed(value: List[u8]) -> Option[Signed] {
 }
 
 private fn after(s: List[u8], lead: str) -> Option[List[u8]] {
-    let p = sys.lit(lead)
+    let p = lead.bytes()
     if !bytes.starts_with(s, p) { return None }
     Some(bytes.slice(s, p.len(), s.len()))
 }
@@ -313,7 +312,7 @@ private fn plain_path(path: List[u8]) -> bool {
     let segs = bytes.split(path, 47)
     for i in 0..segs.len() {
         let x = segs[i].copy()
-        if bytes.eq(x, sys.lit(".")) || bytes.eq(x, sys.lit("..")) { return false }
+        if bytes.eq(x, ".".bytes()) || bytes.eq(x, "..".bytes()) { return false }
         if x.len() == 0 && i > 0 && i + 1 < segs.len() { return false }
     }
     true
@@ -323,24 +322,24 @@ private fn plain_path(path: List[u8]) -> bool {
 // input is read from them
 private fn in_transit(n: List[u8]) -> bool {
     for x in ["authorization", "user-agent", "x-amzn-trace-id", "connection", "expect", "transfer-encoding", "content-length"] {
-        if bytes.eq(n, sys.lit(x)) { return true }
+        if bytes.eq(n, x.bytes()) { return true }
     }
     false
 }
 
 // whether an unsigned header named `n` (lower case) could change what the operation is given
 private fn must_sign(n: List[u8], names: List[String], prefixes: List[String]) -> bool {
-    if bytes.eq(n, sys.lit("authorization")) { return false }
+    if bytes.eq(n, "authorization".bytes()) { return false }
     for x in names {
         if bytes.eq(n, sigv4.lower(x.bytes())) { return true }
     }
     for x in prefixes {
         // (not what the client's transport adds after signing)
-        if x.len() > 0 && !in_transit(n) && !bytes.eq(n, sys.lit("accept-encoding")) && bytes.starts_with(n, sigv4.lower(x.bytes())) { return true }
+        if x.len() > 0 && !in_transit(n) && !bytes.eq(n, "accept-encoding".bytes()) && bytes.starts_with(n, sigv4.lower(x.bytes())) { return true }
     }
     // (the client's transport adds Accept-Encoding after signing)
-    if in_transit(n) || bytes.eq(n, sys.lit("accept-encoding")) { return false }
-    if bytes.starts_with(n, sys.lit("x-amz-")) || bytes.eq(n, sys.lit("content-type")) || bytes.eq(n, sys.lit("content-encoding")) { return true }
+    if in_transit(n) || bytes.eq(n, "accept-encoding".bytes()) { return false }
+    if bytes.starts_with(n, "x-amz-".bytes()) || bytes.eq(n, "content-type".bytes()) || bytes.eq(n, "content-encoding".bytes()) { return true }
     // an empty prefix reads every other header
     for x in prefixes {
         if x.len() == 0 { return true }
@@ -368,7 +367,7 @@ fn sigv4_request(v: SigV4, service: str, r: http.Request, names: List[String], p
         None => return no
     }
     if s.names.len() > 64 || http.count_s(r.headers, "x-amz-date") != 1 || http.count_s(r.headers, "host") != 1 { return no }
-    if !has_name(s.names.copy(), sys.lit("host")) || !has_name(s.names.copy(), sys.lit("x-amz-date")) { return no }
+    if !has_name(s.names.copy(), "host".bytes()) || !has_name(s.names.copy(), "x-amz-date".bytes()) { return no }
     if !our_host(v.hosts.copy(), http.find_s(r.headers, "host").unwrap_or(List.new())) { return no }
     let stamp = http.find_s(r.headers, "x-amz-date").unwrap_or(List.new())
     let when = match sigv4.stamp_secs(stamp) {
@@ -377,7 +376,7 @@ fn sigv4_request(v: SigV4, service: str, r: http.Request, names: List[String], p
     }
     let skew = time.unix_seconds() - when
     if skew > v.max_skew_secs || skew < -v.max_skew_secs { return no }
-    let scope = sigv4.scope(bytes.slice(stamp, 0, 8), v.region.bytes(), sys.lit(service))
+    let scope = sigv4.scope(bytes.slice(stamp, 0, 8), v.region.bytes(), service.bytes())
     if !bytes.eq(s.scope.copy(), scope) { return no }
     // every header that is signed is there, and every one that matters is signed
     let mut covered: List[http.Header] = List.new()
@@ -405,10 +404,10 @@ fn sigv4_request(v: SigV4, service: str, r: http.Request, names: List[String], p
     // an unknown key costs the same work as a wrong signature
     let key = match found.copy() {
         Some(k) => k
-        None => SigV4Key(sys.lit("unknown"), List.new(), List.new())
+        None => SigV4Key("unknown".bytes(), List.new(), List.new())
     }
     let req = sigv4.Request(r.method.copy(), r.path.copy(), r.query.copy(), covered, hash)
-    let want = sigv4.signature(req, key.secret.copy(), stamp, v.region.bytes(), sys.lit(service))
+    let want = sigv4.signature(req, key.secret.copy(), stamp, v.region.bytes(), service.bytes())
     let good = auth.secret_eq(want, s.signature.copy())
     if !good || found.is_none() { return no }
     let tokens = http.count_s(r.headers, "x-amz-security-token")
@@ -437,24 +436,24 @@ private fn set(inout headers: List[http.Header], name: str, value: List[u8]) {
     for h in headers {
         if !http.eq_ci_s(h.name, name) { kept.push(h.copy()) }
     }
-    kept.push(http.Header(sys.lit(name), value))
+    kept.push(http.Header(name.bytes(), value))
     headers = kept
 }
 
 private fn transport_owned(n: List[u8]) -> bool {
     for x in ["authorization", "connection", "expect", "transfer-encoding", "content-length"] {
-        if bytes.eq(n, sys.lit(x)) { return true }
+        if bytes.eq(n, x.bytes()) { return true }
     }
     false
 }
 
 // the Host header of `url` and where its path starts
 private fn split_url(url: List[u8]) -> (List[u8], usize) {
-    let from = match bytes.find(url, sys.lit("://"), 0) { Some(i) => i + 3, None => 0 }
+    let from = match bytes.find(url, "://".bytes(), 0) { Some(i) => i + 3, None => 0 }
     let mut end = from
     while end < url.len() && url[end] != 47 && url[end] != 63 { end += 1 }
     let mut host = bytes.slice(url, from, end)
-    let port = sys.lit(if bytes.starts_with(url, sys.lit("https:")) { ":443" } else { ":80" })
+    let port = if bytes.starts_with(url, "https:".bytes()) { ":443".bytes() } else { ":80".bytes() }
     if host.len() > port.len() && bytes.eq(bytes.slice(host, host.len() - port.len(), host.len()), port) {
         host = bytes.slice(host, 0, host.len() - port.len())
     }
@@ -524,27 +523,27 @@ fn sign(k: SigV4Credentials, service: List[u8], method: List[u8], url: List[u8],
     let (host, start) = split_url(url)
     let q = bytes.find_byte(url, 63, start)
     let mut path = bytes.slice(url, start, match q { Some(i) => i, None => url.len() })
-    if path.len() == 0 { path = sys.lit("/") }
+    if path.len() == 0 { path = "/".bytes() }
     let query = match q { Some(i) => bytes.slice(url, i + 1, url.len()), None => List.new() }
     set(inout headers, "X-Amz-Date", stamp.copy())
     if k.session_token.len() > 0 { set(inout headers, "X-Amz-Security-Token", k.session_token.copy()) }
     let mut covered: List[http.Header] = List.new()
-    covered.push(http.Header(sys.lit("host"), host))
+    covered.push(http.Header("host".bytes(), host))
     for h in headers {
         let n = sigv4.lower(h.name)
-        if !transport_owned(n) && !bytes.eq(n, sys.lit("host")) { covered.push(h.copy()) }
+        if !transport_owned(n) && !bytes.eq(n, "host".bytes()) { covered.push(h.copy()) }
     }
     let names = sigv4.signed_names(covered.copy())
     let req = sigv4.Request(method.copy(), path, query, covered, sigv4.hash(body))
     let sig = sigv4.signature(req, k.secret.copy(), stamp.copy(), k.region.copy(), service.copy())
-    let mut value = sys.lit(sigv4.ALGORITHM)
-    bytes.append(inout value, sys.lit(" Credential="))
+    let mut value = sigv4.ALGORITHM.bytes()
+    bytes.append(inout value, " Credential=".bytes())
     bytes.append(inout value, k.access_key_id)
     value.push(47)
     bytes.append(inout value, sigv4.scope(bytes.slice(stamp, 0, 8), k.region.copy(), service.copy()))
-    bytes.append(inout value, sys.lit(", SignedHeaders="))
+    bytes.append(inout value, ", SignedHeaders=".bytes())
     bytes.append(inout value, names)
-    bytes.append(inout value, sys.lit(", Signature="))
+    bytes.append(inout value, ", Signature=".bytes())
     bytes.append(inout value, sig)
     set(inout headers, "Authorization", value)
 }

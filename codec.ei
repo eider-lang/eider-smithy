@@ -2,7 +2,6 @@
 //! query-string forms, XML text, REST labels, query parameters and headers, and the three
 //! timestamp formats (epoch-seconds, date-time, http-date). Every function is pure.
 
-import core.sys
 import std.bytes
 import std.encoding
 import std.sort
@@ -91,11 +90,11 @@ fn http_date_text(t: time.Timestamp) -> String {
     if t.secs < 0 && t.secs % 86400 != 0 { day -= 1 }
     let mut wd = day % 7
     if wd < 0 { wd += 7 }
-    let mut out = sys.lit(days()[wd as usize])
-    bytes.append(inout out, sys.lit(", "))
+    let mut out = days()[wd as usize].bytes()
+    bytes.append(inout out, ", ".bytes())
     two(inout out, d.day)
     out.push(32)
-    bytes.append(inout out, sys.lit(months()[(d.month - 1) as usize]))
+    bytes.append(inout out, months()[(d.month - 1) as usize].bytes())
     out.push(32)
     bytes.append(inout out, bytes.from_i64(d.year))
     out.push(32)
@@ -104,7 +103,7 @@ fn http_date_text(t: time.Timestamp) -> String {
     two(inout out, d.minute)
     out.push(58)
     two(inout out, d.second)
-    bytes.append(inout out, sys.lit(" GMT"))
+    bytes.append(inout out, " GMT".bytes())
     txt(out)
 }
 
@@ -134,7 +133,7 @@ private fn parse_http_date(b: List[u8]) -> Option[time.Timestamp] {
     let mut month: i64 = 0
     let ms = months()
     for i in (0 as usize)..12 {
-        if bytes.eq(parts[2], sys.lit(ms[i])) { month = (i + 1) as i64 }
+        if bytes.eq(parts[2], ms[i].bytes()) { month = (i + 1) as i64 }
     }
     if month == 0 { return None }
     let year = num(parts[3])?
@@ -199,9 +198,9 @@ fn f64_text(v: f64) -> String {
 
 fn parse_f64(b: List[u8]) -> f64 {
     let t = bytes.trim(b)
-    if bytes.eq(t, sys.lit("NaN")) { return 0.0 / 0.0 }
-    if bytes.eq(t, sys.lit("Infinity")) { return 1.0 / 0.0 }
-    if bytes.eq(t, sys.lit("-Infinity")) { return -1.0 / 0.0 }
+    if bytes.eq(t, "NaN".bytes()) { return 0.0 / 0.0 }
+    if bytes.eq(t, "Infinity".bytes()) { return 1.0 / 0.0 }
+    if bytes.eq(t, "-Infinity".bytes()) { return -1.0 / 0.0 }
     match strings.parse_f64(txt(t)) {
         Ok(f) => f
         Err(_) => 0.0
@@ -316,7 +315,7 @@ fn j_raw(d: json.Doc, n: u32) -> String { txt(json.write(d, n)) }
 
 /// Parses a response body; an empty one is `{}`.
 fn j_parse(body: List[u8]) -> Result[json.Doc, String] {
-    if bytes.trim(body.copy()).len() == 0 { return Ok(json.parse(sys.lit("{{}}")).unwrap()) }
+    if bytes.trim(body.copy()).len() == 0 { return Ok(json.parse("{{}}".bytes()).unwrap()) }
     match json.parse(body) {
         Ok(d) => Ok(d)
         Err(e) => Err(txt(json.error_text(e)))
@@ -327,7 +326,7 @@ fn j_parse(body: List[u8]) -> Result[json.Doc, String] {
 
 /// Percent-encodes a query-string key or value (RFC 3986 unreserved characters kept).
 fn form_encode(inout out: List[u8], v: List[u8]) {
-    let hex = sys.lit("0123456789ABCDEF")
+    let hex = "0123456789ABCDEF".bytes()
     for c in v {
         if bytes.is_alpha(c) || bytes.is_digit(c) || c == 45 || c == 46 || c == 95 || c == 126 {
             out.push(c)
@@ -371,7 +370,7 @@ fn index(prefix: String, n: usize) -> String {
 // ------------------------------------------------------------------ XML
 
 fn x_string(d: xml.Doc, n: u32) -> String { txt(xml.text(d, n)) }
-fn x_bool(d: xml.Doc, n: u32) -> bool { bytes.eq(bytes.trim(xml.text(d, n)), sys.lit("true")) }
+fn x_bool(d: xml.Doc, n: u32) -> bool { bytes.eq(bytes.trim(xml.text(d, n)), "true".bytes()) }
 fn x_i64(d: xml.Doc, n: u32) -> i64 { parse_i64(xml.text(d, n)) }
 fn x_i32(d: xml.Doc, n: u32) -> i32 { parse_i64(xml.text(d, n)) as i32 }
 fn x_f64(d: xml.Doc, n: u32) -> f64 { parse_f64(xml.text(d, n)) }
@@ -386,7 +385,7 @@ fn x_child(d: xml.Doc, n: u32, name: str) -> Option[u32] { xml.child(d, n, name)
 
 /// Parses a response body; an empty one is an empty document element.
 fn x_parse(body: List[u8]) -> Result[xml.Doc, String] {
-    if bytes.trim(body.copy()).len() == 0 { return Ok(xml.parse(sys.lit("<Empty/>")).unwrap()) }
+    if bytes.trim(body.copy()).len() == 0 { return Ok(xml.parse("<Empty/>".bytes()).unwrap()) }
     match xml.parse(body) {
         Ok(d) => Ok(d)
         Err(e) => Err(txt(xml.error_text(e)))
@@ -398,7 +397,7 @@ fn x_parse(body: List[u8]) -> Result[xml.Doc, String] {
 /// A path label: percent-encoded; a greedy label (`{Key+}`) keeps its `/`.
 fn label(v: String, greedy: bool) -> String {
     let mut out: List[u8] = List.new()
-    let hex = sys.lit("0123456789ABCDEF")
+    let hex = "0123456789ABCDEF".bytes()
     for c in v.bytes() {
         if bytes.is_alpha(c) || bytes.is_digit(c) || c == 45 || c == 46 || c == 95 || c == 126 || (greedy && c == 47) {
             out.push(c)
@@ -424,7 +423,7 @@ fn query_pair(k: String, v: String) -> (String, String) {
 fn header_list(items: List[String]) -> List[u8] {
     let mut out: List[u8] = List.new()
     for i in 0..items.len() {
-        if i > 0 { bytes.append(inout out, sys.lit(", ")) }
+        if i > 0 { bytes.append(inout out, ", ".bytes()) }
         let b = items[i].bytes()
         if bytes.find_byte(b, 44, 0).is_some() || bytes.find_byte(b, 34, 0).is_some() {
             out.push(34)
@@ -446,7 +445,7 @@ fn header_list(items: List[String]) -> List[u8] {
 fn header_list_plain(items: List[String]) -> List[u8] {
     let mut out: List[u8] = List.new()
     for i in 0..items.len() {
-        if i > 0 { bytes.append(inout out, sys.lit(", ")) }
+        if i > 0 { bytes.append(inout out, ", ".bytes()) }
         bytes.append(inout out, items[i].bytes())
     }
     out
@@ -611,7 +610,7 @@ fn by_key[V](es: List[(String, V)]) -> List[(String, V)] {
 /// item as its content, NaN and the infinities as strings, `undefined` as null. An empty
 /// body is `{}`. Map keys must be text.
 fn cbor_to_json(b: List[u8]) -> Result[List[u8], String] {
-    if b.len() == 0 { return Ok(sys.lit("{{}}")) }
+    if b.len() == 0 { return Ok("{{}}".bytes()) }
     let d = cbor.parse(b)?
     let mut w = json.writer()
     cbor_item(d, d.root, inout w)?
@@ -626,7 +625,7 @@ private fn cbor_item(d: cbor.Doc, n: u32, inout w: json.Writer) -> Result[bool, 
     } else if k == cbor.NEGINT {
         let m = d.nodes[id as usize].n
         if m == 18446744073709551615 {
-            put_raw(inout w, sys.lit("-18446744073709551616"))
+            put_raw(inout w, "-18446744073709551616".bytes())
         } else {
             put_raw(inout w, "-{m + 1}".bytes())
         }
